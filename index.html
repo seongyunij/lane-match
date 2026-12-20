@@ -27,6 +27,16 @@
   .score.ten .rolls .no { display: none; }
   .score.ten .total { height: 17px; line-height: 17px; font-size: 11px; }
   .goal { display: block; font-size: 11px; color: var(--accent); font-weight: 700; }
+  .prof { display: block; font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .xpbar { display: block; height: 3px; margin-top: 2px; background: #2a3a55; border-radius: 2px; overflow: hidden; }
+  .xpbar b { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+  .opt.locked { opacity: .75; border-style: dashed; }
+  .opt .st { display: block; font-size: 11px; color: var(--accent); margin-top: 2px; letter-spacing: .02em; }
+  .mis { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; background: var(--chip); }
+  .mis b { font-size: 14px; } .mis small { color: var(--accent); font-weight: 800; font-size: 13px; }
+  .mis .bar { grid-column: 1 / -1; height: 5px; background: #0b1220; border-radius: 3px; overflow: hidden; } .mis .bar i { display: block; height: 100%; background: var(--good); }
+  .mis.done { border-color: var(--good); } .mis.done b::after { content: ' · 완료'; color: var(--good); }
+  .mystats { font-size: 13px; color: var(--muted); margin: 2px 0 6px; }
   /* 더보기 창 */
   .more .box h4 { margin: 12px 0 6px; font-size: 13px; color: var(--muted); }
   .more .opts { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
@@ -115,7 +125,7 @@
 
 <div class="top">
   <div class="score" id="score"></div>
-  <div class="sum"><small>합계</small><span id="sum">0</span><span class="goal" id="goal" hidden></span></div>
+  <div class="sum"><small>합계</small><span id="sum">0</span><span class="goal" id="goal" hidden></span><span class="prof" id="prof"></span><i class="xpbar"><b id="xpfill"></b></i></div>
 </div>
 
 <div class="msg" id="msg"></div>
@@ -167,6 +177,7 @@
 <div class="sheet more" id="more">
   <div class="box">
     <div class="phead"><b>더보기</b><button id="moreClose">닫기</button></div>
+    <h4>오늘의 미션 (매일 자정 새로)</h4><div id="missions"></div><div class="mystats" id="mystats"></div>
     <h4>경기 방식 (바꾸면 새 게임)</h4><div class="opts" data-more="mode"></div>
     <h4>AI 실력</h4><div class="opts" data-more="ai"></div>
     <h4>그래픽 품질 (끊기면 낮추세요)</h4><div class="opts" data-more="gfx"></div>
@@ -204,10 +215,14 @@ const STYLES = {
   thumbless:{ name: '덤리스', rev: 0.9, desc: '엄지 없이 · 많은 회전' },
   twohand:  { name: '투핸드', rev: 1.12, desc: '두 손 · 가장 큰 회전' },
 };
+// 공: grip = 레인을 잡는 힘, rev = 회전 배율, err = 손 오차 배율(낮을수록 정확), price/lv = 여는 조건
 const BALLS = {
-  plastic:  { name: '플라스틱', grip: 0.12, color: 0x2f7fe0, desc: '레인을 거의 안 잡음 · 스페어용' },
-  urethane: { name: '우레탄', grip: 0.55, color: 0x7d3bd6, desc: '부드럽게 꺾임' },
-  reactive: { name: '리액티브', grip: 1.0, color: 0xc92a2a, desc: '오일 끝에서 확 꺾임' },
+  plastic:  { name: '하우스볼', grip: 0.12, rev: 1, err: 1.0, color: 0x2f7fe0, desc: '플라스틱 · 거의 직선', price: 0, lv: 1 },
+  spare:    { name: '스페어 마스터', grip: 0.08, rev: 0.8, err: 0.7, color: 0x1fb5a8, desc: '직선·정확 · 스페어용', price: 300, lv: 1 },
+  urethane: { name: '우레탄 클래식', grip: 0.55, rev: 1, err: 0.95, color: 0x7d3bd6, desc: '부드럽게 꺾임', price: 500, lv: 1 },
+  reactive: { name: '리액티브 스톰', grip: 1.0, rev: 1.05, err: 1.15, color: 0xc92a2a, desc: '오일 끝에서 확 꺾임', price: 900, lv: 5 },
+  hybrid:   { name: '하이브리드 블레이드', grip: 0.85, rev: 1.05, err: 0.8, color: 0xf08c00, desc: '강한 훅인데 정확', price: 1500, lv: 10 },
+  neon:     { name: '네온 레전드', grip: 1.0, rev: 1.05, err: 1.15, color: 0xff3fa4, desc: '스톰과 같은 성능 · 꾸미기', price: 2000, lv: 1 },
 };
 const OILS = {
   short: { name: '짧게 35ft', len: 10.67, desc: '일찍 꺾임' },
@@ -236,6 +251,64 @@ function parseChallenge() {
 }
 parseChallenge();
 let FRAMES = MODES[setting.mode].frames;
+const ballPow = id => BALLS[id].grip * (BALLS[id].rev || 1);
+
+// ---------- 성장: 레벨·경험치·코인·가진 공 (이 폰에 저장) ----------
+const PROFILE_KEY = 'lanematch.profile';
+const prof = { xp: 0, level: 1, coins: 0, balls: ['plastic'], missions: null, stats: { strikes: 0, games: 0, best: 0 } };
+let hadProfile = false;
+try { const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); if (saved && typeof saved === 'object') { Object.assign(prof, saved); hadProfile = true; } } catch (e) {}
+if (!hadProfile && setting.ball !== 'plastic' && BALLS[setting.ball]) prof.balls.push(setting.ball);   // 이미 쓰던 공은 그대로 줌
+prof.balls = [...new Set((Array.isArray(prof.balls) ? prof.balls : []).filter(id => BALLS[id]).concat('plastic'))];
+for (const k of ['xp', 'level', 'coins']) if (!Number.isFinite(prof[k]) || prof[k] < 0) prof[k] = k === 'level' ? 1 : 0;
+prof.stats = { strikes: 0, games: 0, best: 0, ...(prof.stats || {}) };
+if (!prof.balls.includes(setting.ball)) setting.ball = 'plastic';
+function saveProf() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(prof)); } catch (e) {} }
+const needXp = lv => 100 * lv;
+function renderProf() {
+  document.getElementById('prof').textContent = `Lv.${prof.level} · ${prof.coins}코인`;
+  document.getElementById('xpfill').style.width = `${Math.min(100, prof.xp / needXp(prof.level) * 100)}%`;
+}
+function addXp(n) {
+  prof.xp += n; let up = false;
+  while (prof.xp >= needXp(prof.level)) { prof.xp -= needXp(prof.level); prof.level++; up = true; }
+  saveProf(); renderProf();
+  if (up) setTimeout(() => { flash(`레벨 업! Lv.${prof.level}`, opened(prof.level)); celebrate('spare'); }, 1500);
+}
+function opened(lv) { const b = Object.values(BALLS).filter(o => o.lv === lv); return b.length ? `${b.map(o => o.name).join(', ')}을(를) 살 수 있어요` : '코인을 모아 새 공을 열어 보세요'; }
+function addCoins(n) { prof.coins += n; saveProf(); renderProf(); }
+
+// ---------- 매일 미션 3개 (날짜로 정해서 그날은 같은 미션) ----------
+const MISSIONS = {
+  strikes3: { text: '스트라이크 3개', goal: 3, reward: 100, ev: (t, d) => t === 'ball' && d.strike ? 1 : 0 },
+  spares2:  { text: '스페어 2개', goal: 2, reward: 80, ev: (t, d) => t === 'ball' && d.spare ? 1 : 0 },
+  double1:  { text: '더블 1번', goal: 1, reward: 120, ev: (t, d) => t === 'ball' && d.strike && d.streak === 2 ? 1 : 0 },
+  pins50:   { text: '핀 50개 쓰러뜨리기', goal: 50, reward: 60, ev: (t, d) => t === 'ball' ? d.count : 0 },
+  backup8:  { text: '백업볼로 핀 8개 이상', goal: 1, reward: 100, ev: (t, d) => t === 'ball' && d.backup && d.count >= 8 ? 1 : 0 },
+  high:     { text: '높은 점수 (3프레임 60 · 10프레임 150)', goal: 1, reward: 120, ev: (t, d) => t === 'game' && d.total >= (d.ten ? 150 : 60) ? 1 : 0 },
+  beatAi:   { text: '옆 레인 AI보다 높은 점수로 끝내기', goal: 1, reward: 120, ev: (t, d) => t === 'game' && d.beatAi ? 1 : 0 },
+  games2:   { text: '게임 2판 끝내기', goal: 2, reward: 60, ev: t => t === 'game' ? 1 : 0 },
+  challenge:{ text: '친구에게 도전장 보내기', goal: 1, reward: 50, ev: t => t === 'challenge' ? 1 : 0 },
+};
+function today() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+function ensureMissions() {
+  const t = today(); if (prof.missions && prof.missions.date === t && Array.isArray(prof.missions.ids) && prof.missions.ids.every(id => MISSIONS[id])) return;
+  let h = 7; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const ids = Object.keys(MISSIONS), pick = [];
+  while (pick.length < 3) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const id = ids[h % ids.length]; if (!pick.includes(id)) pick.push(id); }
+  prof.missions = { date: t, ids: pick, prog: {}, done: {}, bonus: false }; saveProf();
+}
+function missionEvent(type, data = {}) {
+  ensureMissions(); const m = prof.missions; let changed = false, delay = 1700;
+  for (const id of m.ids) {
+    if (m.done[id]) continue; const inc = MISSIONS[id].ev(type, data); if (!inc) continue;
+    m.prog[id] = Math.min(MISSIONS[id].goal, (m.prog[id] || 0) + inc); changed = true;
+    if (m.prog[id] >= MISSIONS[id].goal) { m.done[id] = true; addCoins(MISSIONS[id].reward);
+      const txt = `미션 완료! ${MISSIONS[id].text} · +${MISSIONS[id].reward} 코인`; setTimeout(() => showHint(txt, 4000), delay); delay += 2200; }
+  }
+  if (!m.bonus && m.ids.every(id => m.done[id])) { m.bonus = true; addCoins(100); setTimeout(() => showHint('오늘의 미션 모두 완료! 보너스 +100 코인', 4500), delay); }
+  if (changed) saveProf();
+}
 
 // ---------- 규격 (미터) ----------
 const LANE_W = 1.0541, HALF = LANE_W / 2, BOARD = LANE_W / 39;
@@ -472,7 +545,7 @@ world.addEventListener('preStep', () => {
     const traveled = START_Z - p.z;
     const oiled = traveled < oilLenAt(p.x);
     if (traveled > 2 && traveled < 13 && (!wearTrack.length || traveled - wearTrack[wearTrack.length - 1][0] > 1.5)) wearTrack.push([traveled, p.x]);
-    const a = HOOK_BASE * STYLES[setting.style].rev * BALLS[setting.ball].grip * throwInfo.hookMult * (oiled ? OIL_SKID : 1);
+    const a = HOOK_BASE * STYLES[setting.style].rev * ballPow(setting.ball) * throwInfo.hookMult * (oiled ? OIL_SKID : 1);
     ballBody.applyForce(new CANNON.Vec3(HANDS[setting.hand].sign * a * BALL_M, 0, 0));
   }
   if (inGutter) { v.x *= 0.98; }
@@ -484,7 +557,7 @@ function throwBall(speed, angle, hookMult, exact = false) {
   if (state !== 'ready') return;
   resetBall();
   if (!exact) {                                              // 세게 던질수록 손 오차가 커짐 (실제 볼링처럼)
-    const p = THREE.MathUtils.clamp((speed - 6) / 3.8, 0, 1), k = 0.45 + 1.1 * p * p;
+    const p = THREE.MathUtils.clamp((speed - 6) / 3.8, 0, 1), k = (0.45 + 1.1 * p * p) * (BALLS[setting.ball].err || 1);   // 조절력 좋은 공은 오차가 작음
     speed *= 1 + gauss() * 0.012 * k;
     angle += gauss() * 0.0019 * k;
     hookMult *= 1 + gauss() * 0.08 * k;
@@ -517,6 +590,10 @@ function finishBall() {
   if (!(fresh && count === 10)) streak = 0;
   flash(text, sub);
   celebrate(fresh && count === 10 ? 'strike' : (!fresh && count === standingBefore && count > 0) ? 'spare' : 'none');
+  { const isStrike = fresh && count === 10, isSpare = !fresh && count === standingBefore && count > 0;   // 경험치: 핀 1개당 1, 스트라이크 +10, 스페어 +5
+    if (isStrike) prof.stats.strikes++;
+    addXp(count + (isStrike ? 10 : 0) + (isSpare ? 5 : 0));
+    missionEvent('ball', { count, strike: isStrike, spare: isSpare, streak, backup: spinPct < 0 }); }
   down.forEach(removePin); pins = pins.filter(p => !down.includes(p));
   pins.forEach(p => { p.body.velocity.setZero(); p.body.angularVelocity.setZero(); p.body.quaternion.set(0, 0, 0, 1);
     p.body.position.y = PIN_CY; p.body.sleep(); });
@@ -721,7 +798,7 @@ function predictPath() {
   while (z > HEAD_Z) {
     const oiled = START_Z - z < oilLenAt(x);
     if (!oiled && breakZ === null) breakZ = z;
-    vx += HANDS[setting.hand].sign * HOOK_BASE * STYLES[setting.style].rev * BALLS[setting.ball].grip * mult * (oiled ? OIL_SKID : 1) * dt;
+    vx += HANDS[setting.hand].sign * HOOK_BASE * STYLES[setting.style].rev * ballPow(setting.ball) * mult * (oiled ? OIL_SKID : 1) * dt;
     x += vx * dt; z += vz * dt; pts.push([x, z]);
     if (Math.abs(x) > HALF) break;                                   // 거터
   }
@@ -754,15 +831,34 @@ function openPop(key) {
   if (state !== 'ready') return;
   popKey = key; document.getElementById('popTitle').textContent = TITLES[key];
   popOpts.innerHTML = '';
+  if (key === 'ball') document.getElementById('popTitle').textContent = `내 공 · ${prof.coins}코인`;
   for (const [id, o] of Object.entries(tables[key])) {
     const b = document.createElement('button'); b.className = 'opt' + (setting[key] === id ? ' on' : '');
-    b.innerHTML = `<b>${o.name}</b><span>${o.desc}</span>`;
-    b.onclick = () => { setting[key] = id; save(); applySetting(); openPop(key); };
+    if (key === 'ball') {
+      const dots = n => '●'.repeat(n) + '○'.repeat(5 - n);
+      const hook = THREE.MathUtils.clamp(Math.round(ballPow(id) * 5), 1, 5), acc = THREE.MathUtils.clamp(Math.round((1.35 - o.err) / 0.13), 1, 5);
+      const stats = `<span class="st">훅 ${dots(hook)} 정확 ${dots(acc)}</span>`;
+      if (!prof.balls.includes(id)) {
+        const lvOk = prof.level >= o.lv; b.className += ' locked';
+        b.innerHTML = `<b>${o.name}</b><span>${lvOk ? `${o.price}코인으로 열기` : `레벨 ${o.lv}부터`}</span>${stats}`;
+        b.onclick = () => {
+          if (!lvOk) { showHint(`레벨 ${o.lv}이 되면 열 수 있어요 (지금 Lv.${prof.level})`); return; }
+          if (prof.coins < o.price) { showHint(`코인이 ${o.price - prof.coins} 모자라요 · 게임과 미션으로 모아요`); return; }
+          if (pendingBuy !== id) { pendingBuy = id; b.querySelector('span').textContent = `한 번 더 누르면 ${o.price}코인으로 구매`; return; }
+          pendingBuy = null; prof.coins -= o.price; prof.balls.push(id); saveProf(); renderProf();
+          setting.ball = id; save(); applySetting(); showHint(`${o.name}을(를) 얻었어요!`); openPop(key);
+        };
+      } else { b.innerHTML = `<b>${o.name}</b><span>${o.desc}</span>${stats}`; b.onclick = () => { setting[key] = id; save(); applySetting(); openPop(key); }; }
+    } else {
+      b.innerHTML = `<b>${o.name}</b><span>${o.desc}</span>`;
+      b.onclick = () => { setting[key] = id; save(); applySetting(); openPop(key); };
+    }
     popOpts.appendChild(b);
   }
   drawPreview(); renderQuick(); popEl.classList.add('open');
 }
-function closePop() { popEl.classList.remove('open'); popKey = null; renderQuick(); }
+let pendingBuy = null;
+function closePop() { pendingBuy = null;  popEl.classList.remove('open'); popKey = null; renderQuick(); }
 function renderSettings() { renderQuick(); }
 function save() { try { localStorage.setItem('lanematch.setting', JSON.stringify(setting)); } catch (e) {} }
 function applySetting() { ballMesh.material.color.setHex(BALLS[setting.ball].color); readouts(); }
@@ -772,7 +868,16 @@ popEl.addEventListener('click', e => { if (e.target === popEl) closePop(); });
 // ---------- 더보기: 경기 방식 · AI 실력 · 그래픽 · 소리 ----------
 const moreEl = document.getElementById('more');
 const MORE = { mode: MODES, ai: AI_LEVELS, gfx: GFX, sound: { on: { name: '켬', desc: '' }, off: { name: '끔', desc: '' } } };
+function renderMissions() {
+  ensureMissions(); const m = prof.missions, box = document.getElementById('missions'); box.innerHTML = '';
+  for (const id of m.ids) { const ms = MISSIONS[id], v = m.prog[id] || 0, d = document.createElement('div');
+    d.className = 'mis' + (m.done[id] ? ' done' : '');
+    d.innerHTML = `<b></b><small>+${ms.reward}</small><span class="bar"><i style="width:${Math.round(v / ms.goal * 100)}%"></i></span>`;
+    d.querySelector('b').textContent = `${ms.text} (${v}/${ms.goal})`; box.appendChild(d); }
+  document.getElementById('mystats').textContent = `Lv.${prof.level} · ${prof.coins}코인 · 공 ${prof.balls.length}/${Object.keys(BALLS).length}개 · 최고 ${prof.stats.best}점 · 스트라이크 ${prof.stats.strikes}개${m.bonus ? ' · 오늘 미션 다 깸' : ''}`;
+}
 function renderMore() {
+  renderMissions();
   document.querySelectorAll('[data-more]').forEach(box => {
     const key = box.dataset.more, cur = key === 'sound' ? (soundOn ? 'on' : 'off') : setting[key]; box.innerHTML = '';
     for (const [id, o] of Object.entries(MORE[key])) {
@@ -801,8 +906,12 @@ function gameOver() {
   let note = `${STYLES[setting.style].name} · ${BALLS[setting.ball].name} · ${OILS[setting.oil].name} · 옆 레인 ${B.who.name} 지금 ${totalOf(B.rolls)}점`;
   if (challenge && challenge.mode === setting.mode) { const goal = totalOf(challenge.rolls);
     note = (total > goal ? `도전 성공! 친구 기록 ${goal}점을 넘었어요` : total === goal ? `친구 기록 ${goal}점과 동점` : `아쉽게 실패 · 친구 기록 ${goal}점`) + '\n' + note; }
+  const coins = 30 + Math.floor(total / 3), bonusXp = FRAMES > 3 ? 40 : 20;
+  addCoins(coins); prof.stats.games++; prof.stats.best = Math.max(prof.stats.best, total); addXp(bonusXp);
+  missionEvent('game', { total, ten: FRAMES > 3, beatAi: total > totalOf(B.rolls) });
+  note = `+${coins} 코인 · +${bonusXp} XP 보너스 · 지금 Lv.${prof.level} · ${prof.coins}코인\n` + note;
   const ov = document.getElementById('overNote'); ov.style.whiteSpace = 'pre-line'; ov.textContent = note;
-  document.getElementById('challengeLink').hidden = true; document.getElementById('challengeNote').hidden = true;
+  document.getElementById('challengeLink').hidden = true; delete document.getElementById('challengeLink').dataset.sent; document.getElementById('challengeNote').hidden = true;
   document.getElementById('over').classList.add('open');
 }
 function newGame(resetAi) {
@@ -818,6 +927,7 @@ document.getElementById('challengeBtn').onclick = () => {
   const url = `${ARTIFACT_URL}#${challengeCode()}`, total = scores()[FRAMES - 1] ?? 0;
   const text = `레인 매치 ${MODES[setting.mode].name}에서 내 기록 ${total}점! 이겨 볼래? ${url}`;
   const box = document.getElementById('challengeLink'), note = document.getElementById('challengeNote');
+  if (!box.dataset.sent) { box.dataset.sent = '1'; missionEvent('challenge'); }
   box.value = text; box.hidden = false; note.hidden = false;
   const done = ok => { note.textContent = ok ? '복사했어요. 카톡이나 문자에 붙여 넣어 보내세요.' : '위 글을 길게 눌러 복사해 보내세요.'; };
   try { navigator.clipboard.writeText(text).then(() => done(true), () => { box.select(); done(false); }); } catch (e) { box.select(); done(false); }
@@ -1029,7 +1139,7 @@ worldB.addEventListener('preStep', () => {
   if (Math.abs(rx) > HALF + 0.01 && p.z > HEAD_Z + 0.3) B.gutter = true;
   if (!B.gutter && p.z > HEAD_Z + 0.15 && p.y > 0.05) {
     const oiled = START_Z - p.z < oilLenAt(rx, B.wear);
-    const a = HOOK_BASE * STYLES[t.style].rev * BALLS[t.ball].grip * t.s * (oiled ? OIL_SKID : 1);
+    const a = HOOK_BASE * STYLES[t.style].rev * ballPow(t.ball) * t.s * (oiled ? OIL_SKID : 1);
     ballB.applyForce(new CANNON.Vec3(HANDS[t.hand].sign * a * BALL_M, 0, 0));
   }
   if (B.gutter) v.x *= 0.98;
@@ -1045,7 +1155,7 @@ function throwB(t) {
 function endX(x0, a, s, style, ball, hand, w) {
   let x = x0, z = START_Z, vx = Math.sin(a) * 8.3; const vz = -Math.cos(a) * 8.3, dt = 1 / 120;
   while (z > HEAD_Z) { const oiled = START_Z - z < oilLenAt(x, w);
-    vx += HANDS[hand].sign * HOOK_BASE * STYLES[style].rev * BALLS[ball].grip * s * (oiled ? OIL_SKID : 1) * dt; x += vx * dt; z += vz * dt;
+    vx += HANDS[hand].sign * HOOK_BASE * STYLES[style].rev * ballPow(ball) * s * (oiled ? OIL_SKID : 1) * dt; x += vx * dt; z += vz * dt;
     if (Math.abs(x) > HALF - 0.04) return NaN; }                     // 거터로 빠지는 길은 버림
   return x;
 }
@@ -1302,13 +1412,13 @@ drawTVAds();
 // 시험용: 콘솔에서 window.__lane.throw(8.2, 0.01, 1) 처럼 던져 볼 수 있음
 window.__lane = { throw: throwBall, get state() { return state; }, get rolls() { return rolls.slice(); }, setting,
   set x(v) { ballX = v; resetBall(); updateAim(); }, set aim(v) { aimAngle = v; updateAim(); }, set spin(v) { spinPct = v; readouts(); },
-  pinsLeft: () => pins.length, aimDbg: () => [aimLine.visible, aimMark.position.toArray()],
+  pinsLeft: () => pins.length, prof, addCoins: n => addCoins(n), aimDbg: () => [aimLine.visible, aimMark.position.toArray()],
   ball: () => ({ x: ballBody.position.x, y: ballBody.position.y, z: ballBody.position.z }),
   standing: () => pins.map(p => p.spot), get wear() { return wear.slice(); }, get B() { return { state: B.state, rolls: B.rolls.slice(), who: B.who.name, pins: B.pins.length }; }, get var() { return varMode; }, get Bdbg() { return { aim: B.lastAim, x: ballB.position.x - LX, z: ballB.position.z, thr: B.thr }; } };
 
 rack(); resetBall(); updateAim(); renderSettings(); renderScore();
 camPos.set(ballX * 0.5, 1.05, START_Z + 2.4); camLook.set(0, -1.6, -10);
-applyGfx(setting.gfx === 'auto' ? 'high' : setting.gfx); renderGoal();
+applyGfx(setting.gfx === 'auto' ? 'high' : setting.gfx); renderGoal(); ensureMissions(); renderProf();
 addEventListener('hashchange', () => {                  // 게임을 연 채로 도전장 링크를 눌러도 적용
   const before = setting.mode;
   if (parseChallenge()) { newGame(before !== setting.mode); showHint(`친구 도전장! ${MODES[challenge.mode].name} 친구 기록 ${totalOf(challenge.rolls)}점을 넘어 보세요`, 7000); }
