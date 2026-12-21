@@ -52,7 +52,10 @@
   .mis .bar { grid-column: 1 / -1; height: 5px; background: #0b1220; border-radius: 3px; overflow: hidden; } .mis .bar i { display: block; height: 100%; background: var(--good); }
   .car { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; background: var(--chip); color: inherit; font: inherit; }
   .car b { font-size: 14px; } .car small { color: var(--accent); font-weight: 800; font-size: 13px; } .car span { grid-column: 1 / -1; font-size: 12px; opacity: .75; }
-  .car.next { border: 1.5px solid var(--accent); } .car.clear b::after { content: ' · 우승'; color: var(--good); } .car.lock { opacity: .4; }
+  .car.next { border: 1.5px solid var(--accent); }
+  .spon { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 10px; align-items: center; width: 100%; text-align: left; padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; background: var(--chip); color: inherit; font: inherit; }
+  .spon i { grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; color: #0b0f18; }
+  .spon b { font-size: 15px; } .spon span { font-size: 12px; opacity: .8; } .spon.on { border: 1.5px solid var(--good); } .car.clear b::after { content: ' · 우승'; color: var(--good); } .car.lock { opacity: .4; }
   .mis.done { border-color: var(--good); } .mis.done b::after { content: ' · 완료'; color: var(--good); }
   .mystats { font-size: 13px; color: var(--muted); margin: 2px 0 6px; }
   /* 더보기 창 */
@@ -198,13 +201,14 @@
     <div class="phead"><b>더보기</b><button id="moreClose">닫기</button></div>
     <h4>오늘의 미션 (매일 자정 새로)</h4><div id="missions"></div><div class="mystats" id="mystats"></div>
     <h4>커리어 대회 (동네 → 지역 → 전국)</h4><div id="career"></div>
+    <h4>스폰서 (각 단계 챔피언전 우승 때 제안)</h4><div id="sponsor"></div>
     <h4>경기 방식 (바꾸면 새 게임)</h4><div class="opts" data-more="mode"></div>
     <h4>AI 실력</h4><div class="opts" data-more="ai"></div>
     <h4>그래픽 품질 (끊기면 낮추세요)</h4><div class="opts" data-more="gfx"></div>
     <h4>소리</h4><div class="opts" data-more="sound"></div>
     <div class="hint" id="gfxNote" style="margin-top:10px"></div>
     <h4>앱처럼 설치하기</h4>
-    <div class="hint">아이폰: Safari 아래 공유 버튼 → '홈 화면에 추가'<br>안드로이드: Chrome 오른쪽 위 ⋮ → '홈 화면에 추가' (또는 '앱 설치')<br>기록(레벨·코인·공)은 이 폰 안에만 저장돼요 · <a href="https://seongyunij.github.io/lane-match/privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">개인정보 안내</a></div>
+    <div class="hint">아이폰: Safari 아래 공유 버튼 → '홈 화면에 추가'<br>안드로이드: Chrome 오른쪽 위 ⋮ → '홈 화면에 추가' (또는 '앱 설치')<br>기록(레벨·코인·공)은 이 폰 안에만 저장돼요 · <a href="https://seongyunij.github.io/lane-match/privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">개인정보 안내</a> · <a href="https://seongyunij.github.io/lane-match/ads.html" target="_blank" rel="noopener" style="color:var(--accent)">광고 안내</a></div>
   </div>
 </div>
 
@@ -284,7 +288,8 @@ if (!hadProfile && setting.ball !== 'plastic' && BALLS[setting.ball]) prof.balls
 prof.balls = [...new Set((Array.isArray(prof.balls) ? prof.balls : []).filter(id => BALLS[id]).concat('plastic'))];
 for (const k of ['xp', 'level', 'coins']) if (!Number.isFinite(prof[k]) || prof[k] < 0) prof[k] = k === 'level' ? 1 : 0;
 prof.stats = { strikes: 0, games: 0, best: 0, ...(prof.stats || {}) };
-if (!Number.isInteger(prof.career) || prof.career < 0) prof.career = 0;                 // 우승한 커리어 대회 수
+if (!Number.isInteger(prof.career) || prof.career < 0) prof.career = 0;
+if (typeof prof.sponsor !== 'string') prof.sponsor = '';                                // 계약한 스폰서                 // 우승한 커리어 대회 수
 if (!prof.balls.includes(setting.ball)) setting.ball = 'plastic';
 function saveProf() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(prof)); } catch (e) {} }
 const needXp = lv => 100 * lv;
@@ -525,11 +530,36 @@ function audio() {                                         // 손가락이 닿�
     } catch (e) { ac = null; }
   }
   if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  if (ac) loadSfx();
   return ac;
 }
+// ---------- 녹음 소리: sounds/list.json 에 적힌 파일이 있으면 그 소리를 쓰고, 없으면 위에서 만든 소리 ----------
+// list.json 예: { "roll": "roll.mp3", "hit": "hit.mp3", "pins": ["pins1.mp3", "pins2.mp3"], "strike": "strike.mp3", "spare": "spare.mp3", "gutter": "gutter.mp3", "tick": "tick.mp3" }
+const sfx = {}; let sfxTried = false;
+async function loadSfx() {
+  if (sfxTried || !ac) return; sfxTried = true;
+  try {
+    const r = await fetch('sounds/list.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const list = await r.json();
+    await Promise.all(Object.entries(list).map(async ([k, v]) => {
+      const files = (Array.isArray(v) ? v : [v]).filter(f => typeof f === 'string' && /^[\w\-. ]+\.(mp3|m4a|wav|ogg)$/i.test(f)).slice(0, 6);
+      const bufs = (await Promise.all(files.map(async f => { try { const rr = await fetch('sounds/' + encodeURIComponent(f)); return rr.ok ? await ac.decodeAudioData(await rr.arrayBuffer()) : null; } catch (e) { return null; } }))).filter(Boolean);
+      if (bufs.length) sfx[k] = bufs;
+    }));
+  } catch (e) {}
+}
+function playSfx(k, vol = 1, rate = 1, when = 0) {
+  const arr = sfx[k]; if (!arr || !ac || !soundOn) return null;
+  const src = ac.createBufferSource(); src.buffer = arr[Math.floor(Math.random() * arr.length)]; src.playbackRate.value = rate;
+  const g = ac.createGain(); g.gain.value = vol; src.connect(g).connect(master); src.start(ac.currentTime + when); return { src, g };
+}
+const recorded = () => !!(sfx.hit || sfx.pins);              // 녹음한 충돌음이 있으면 만든 '딱' 소리는 끔
+let wasGutter = false;
 function startRoll() {
   if (!soundOn || !audio()) return;
-  stopRoll();
+  stopRoll(); wasGutter = false;
+  if (sfx.roll) { const src = ac.createBufferSource(); src.buffer = sfx.roll[0]; src.loop = true; const g = ac.createGain(); g.gain.value = 0;
+    src.connect(g).connect(master); src.start(); roll = { src, g, rec: true }; return; }
   const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
   const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; f.Q.value = 1.5;
   const g = ac.createGain(); g.gain.value = 0;
@@ -537,14 +567,16 @@ function startRoll() {
   roll = { src, f, g };
 }
 function updateRoll(speed, gutter) {
+  if (gutter && !wasGutter) { wasGutter = true; playSfx('gutter', 0.9); }
   if (!roll) return;
   const t = ac.currentTime;
+  if (roll.rec) { roll.g.gain.setTargetAtTime(Math.min(0.9, speed / 8), t, 0.05); roll.src.playbackRate.setTargetAtTime(0.85 + speed / 30, t, 0.1); return; }
   roll.g.gain.setTargetAtTime(Math.min(0.11, speed / 75), t, 0.05);                   // 굴러가는 소리는 배경 정도로만
   roll.f.frequency.setTargetAtTime(gutter ? 1400 : 450 + speed * 70, t, 0.08);           // 폰 스피커가 내는 소리 높이로
 }
 function stopRoll() { if (!roll) return; const r = roll; roll = null; r.g.gain.setTargetAtTime(0, ac.currentTime, 0.08); setTimeout(() => { try { r.src.stop(); } catch (e) {} }, 400); }
 function clack(strength, low) {                            // 핀 부딪힘: 나무 핀의 '딱' (공명 3개 + 짧은 잡음)
-  if (!soundOn || !ac || !whiteBuf) return;
+  if (!soundOn || !ac || !whiteBuf || recorded()) return;
   const now = ac.currentTime;
   if (now - lastClack < 0.015) return; lastClack = now;
   pinHit(now, Math.min(1, strength), low);
@@ -564,6 +596,7 @@ function pinHit(t, v, low) {
 }
 function uiTick() {                                        // 버튼 누를 때 작은 '톡' (소리가 켜졌는지 바로 알 수 있게)
   if (!soundOn || !ac) return;
+  if (sfx.tick) { playSfx('tick', 0.6); return; }
   const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.04);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
   o.connect(g).connect(master); o.start(t); o.stop(t + 0.08);
@@ -646,7 +679,7 @@ function finishBall() {
   flash(text, sub);
   celebrate(fresh && count === 10 ? 'strike' : (!fresh && count === standingBefore && count > 0) ? 'spare' : 'none');
   { const isStrike = fresh && count === 10, isSpare = !fresh && count === standingBefore && count > 0;   // 경험치: 핀 1개당 1, 스트라이크 +10, 스페어 +5
-    if (isStrike) prof.stats.strikes++;
+    if (isStrike) { prof.stats.strikes++; const sp = SPONSORS[prof.sponsor]; if (sp && sp.strike) addCoins(sp.strike); }
     addXp(count + (isStrike ? 10 : 0) + (isSpare ? 5 : 0));
     missionEvent('ball', { count, strike: isStrike, spare: isSpare, streak, backup: spinPct < 0 }); }
   down.forEach(removePin); pins = pins.filter(p => !down.includes(p));
@@ -831,6 +864,7 @@ const msgEl = document.getElementById('msg');
 let msgTimer;
 function celebrate(kind) {                                // 스트라이크·스페어 연출
   msgEl.classList.toggle('big', kind === 'strike' || kind === 'spare');
+  if (kind === 'spare') playSfx('spare', 1);
   if (kind !== 'strike') return;
   const cols = ['#ff3fa4', '#36e0ff', '#f2b705', '#7c5cff', '#ffffff'];
   for (let i = 0; i < 36; i++) { const c = document.createElement('div'); c.className = 'confetti';
@@ -958,6 +992,42 @@ function renderCareer() {
 }
 document.getElementById('careerNext').onclick = () => { if (career) startCareer(career.i + 1); };
 
+// ---------- 스폰서 계약: 동네(3번)·지역(6번)·전국(9번) 챔피언전 우승마다 둘 중 하나 고름 → 내 레인 광고판 + 보너스 코인 ----------
+// 지금은 게임 속 가상 가게. 실제 광고주가 생기면 이 목록을 그 가게로 바꾸면 됨
+const SPONSORS = {
+  snack:  { tier: 0, name: '골목분식', sub: '떡볶이 한 접시 하고 가요', bg: '#5a1a12', accent: '#ff7a45', game: 12, strike: 0 },
+  laundry:{ tier: 0, name: '번개 세탁소', sub: '볼링 셔츠도 깨끗하게', bg: '#0f2f4a', accent: '#5bc0ff', game: 0, strike: 4 },
+  sports: { tier: 1, name: '한빛 스포츠', sub: '볼링공·신발 전문', bg: '#13361f', accent: '#5be0a8', game: 28, strike: 0 },
+  coffee: { tier: 1, name: '바다 커피 로스터스', sub: '경기 전 한 잔', bg: '#3a2616', accent: '#e0a46a', game: 0, strike: 8 },
+  energy: { tier: 2, name: '스타 에너지', sub: '마지막 프레임까지 힘차게', bg: '#2a0f45', accent: '#ffd84a', game: 55, strike: 0 },
+  gear:   { tier: 2, name: '하이퍼 볼링', sub: '프로가 쓰는 장비', bg: '#0b1f3a', accent: '#36e0ff', game: 0, strike: 16 }};
+const SPONSOR_AT = [3, 6, 9];                              // 이 대회까지 우승하면 그 단계 스폰서 제안
+const sponsorTierOpen = () => SPONSOR_AT.filter(n => prof.career >= n).length - 1;          // 고를 수 있는 가장 높은 단계 (-1 = 아직 없음)
+const sponsorPerk = sp => sp.game ? `매 판 끝날 때 +${sp.game}코인` : `스트라이크마다 +${sp.strike}코인`;
+let sponsorTex = null;
+function applySponsor() {
+  const sp = SPONSORS[prof.sponsor]; if (sponsorTex) { sponsorTex.dispose(); sponsorTex = null; }
+  if (sp) sponsorTex = drawBoard({ title: sp.name, sub: sp.sub, bg: sp.bg, accent: sp.accent, strip: '내 스폰서 · 계약 중' });
+  billboard.material.map = sponsorTex || boardTex[0]; billboard.material.needsUpdate = true;
+}
+function signSponsor(id) {
+  const sp = SPONSORS[id]; if (!sp || sp.tier > sponsorTierOpen()) return;
+  prof.sponsor = id; saveProf(); applySponsor(); renderSponsor();
+  flash(`${sp.name}와 스폰서 계약!`, `${sponsorPerk(sp)} · 내 레인 광고판에 걸려요`);
+}
+function renderSponsor() {
+  const box = document.getElementById('sponsor'); box.innerHTML = ''; const open = sponsorTierOpen();
+  if (open < 0) { box.innerHTML = '<div class="hint">커리어 3번 대회(동네 챔피언전)에서 우승하면 첫 스폰서 제안이 와요</div>'; return; }
+  for (const [id, sp] of Object.entries(SPONSORS)) {
+    if (sp.tier > open) continue;
+    const d = document.createElement('button'); d.className = 'spon' + (prof.sponsor === id ? ' on' : '');
+    d.innerHTML = '<i></i><b></b><span></span>'; d.querySelector('i').style.background = sp.accent; d.querySelector('i').textContent = sp.name.slice(0, 1);
+    d.querySelector('b').textContent = sp.name + (prof.sponsor === id ? ' · 계약 중' : '');
+    d.querySelector('span').textContent = `${TIERS[sp.tier].name} 스폰서 · ${sponsorPerk(sp)}`;
+    d.onclick = () => signSponsor(id); box.appendChild(d);
+  }
+}
+
 // ---------- 더보기: 경기 방식 · AI 실력 · 그래픽 · 소리 ----------
 const moreEl = document.getElementById('more');
 const MORE = { mode: MODES, ai: AI_LEVELS, gfx: GFX, sound: { on: { name: '켬', desc: '' }, off: { name: '끔', desc: '' } } };
@@ -970,7 +1040,7 @@ function renderMissions() {
   document.getElementById('mystats').textContent = `Lv.${prof.level} · ${prof.coins}코인 · 공 ${prof.balls.length}/${Object.keys(BALLS).length}개 · 최고 ${prof.stats.best}점 · 스트라이크 ${prof.stats.strikes}개${m.bonus ? ' · 오늘 미션 다 깸' : ''}`;
 }
 function renderMore() {
-  renderMissions(); renderCareer();
+  renderMissions(); renderCareer(); renderSponsor();
   document.querySelectorAll('[data-more]').forEach(box => {
     const key = box.dataset.more, cur = key === 'sound' ? (soundOn ? 'on' : 'off') : setting[key]; box.innerHTML = '';
     for (const [id, o] of Object.entries(MORE[key])) {
@@ -979,7 +1049,8 @@ function renderMore() {
       b.onclick = () => chooseMore(key, id); box.appendChild(b);
     }
   });
-  document.getElementById('gfxNote').textContent = `지금 그래픽: ${GFX[gfxLevel].name}${setting.gfx === 'auto' ? ' (자동으로 맞춤)' : ''} · 화면 ${fpsAvg ? Math.round(fpsAvg) + '프레임/초' : '측정 중'}`;
+  const nRec = Object.keys(sfx).length;
+  document.getElementById('gfxNote').textContent = `지금 그래픽: ${GFX[gfxLevel].name}${setting.gfx === 'auto' ? ' (자동으로 맞춤)' : ''} · 화면 ${fpsAvg ? Math.round(fpsAvg) + '프레임/초' : '측정 중'} · 소리: ${nRec ? `녹음 소리 ${nRec}종` : '기본 소리'}`;
 }
 function chooseMore(key, id) {
   if (key === 'sound') { soundOn = id === 'on'; try { localStorage.setItem('lanematch.sound', soundOn ? '1' : '0'); } catch (e) {} if (soundOn) { audio(); setTimeout(() => { crash(0.8); jingle(2); }, 150); } }   // 켬 = 시험 소리
@@ -1010,10 +1081,12 @@ function gameOver() {
       careerLine = `${ev.foe} ${career.target}점에 못 미쳤어요 · '한 판 더'로 다시 도전\n`; } }
   const nextBtn = document.getElementById('careerNext'); nextBtn.hidden = !(careerWon && career.i + 1 < CAREER.length && career.i + 1 <= prof.career);
   if (!nextBtn.hidden) nextBtn.textContent = `다음 대회: ${CAREER[career.i + 1].name}`;
-  const coins = 30 + Math.floor(total / 3), bonusXp = FRAMES > 3 ? 40 : 20;
+  const spon = SPONSORS[prof.sponsor], sponCoins = spon && spon.game ? spon.game : 0;
+  const coins = 30 + Math.floor(total / 3) + sponCoins, bonusXp = FRAMES > 3 ? 40 : 20;
+  if (careerWon && SPONSOR_AT.includes(prof.career) && career.i + 1 === prof.career) careerLine += '스폰서 제안이 왔어요! 더보기 → 스폰서에서 골라 보세요\n';
   addCoins(coins); prof.stats.games++; prof.stats.best = Math.max(prof.stats.best, total); addXp(bonusXp);
   missionEvent('game', { total, ten: FRAMES > 3, beatAi: total > totalOf(B.rolls) });
-  note = careerLine + `+${coins} 코인 · +${bonusXp} XP 보너스 · 지금 Lv.${prof.level} · ${prof.coins}코인\n` + note;
+  note = careerLine + `+${coins} 코인${sponCoins ? ` (스폰서 ${spon.name} +${sponCoins})` : ''} · +${bonusXp} XP 보너스 · 지금 Lv.${prof.level} · ${prof.coins}코인\n` + note;
   const ov = document.getElementById('overNote'); ov.style.whiteSpace = 'pre-line'; ov.textContent = note;
   document.getElementById('challengeLink').hidden = true; delete document.getElementById('challengeLink').dataset.sent; document.getElementById('challengeNote').hidden = true;
   document.getElementById('over').classList.add('open');
@@ -1076,7 +1149,8 @@ function impactTick(dt) {
 function crash(power) {                                   // '쾅' + 핀들이 연달아 '따다닥' 쓰러지는 소리
   if (!soundOn || !ac || !whiteBuf) return;
   const now = ac.currentTime, p = Math.min(1, power);
-  stopRoll();                                              // 부딪히는 순간 굴러가는 소리를 끊어 '쾅'이 묻히지 않게
+  stopRoll();
+  if (recorded()) { playSfx('hit', 0.55 + 0.5 * p); playSfx('pins', 0.45 + 0.55 * p, 0.96 + Math.random() * 0.08, sfx.hit ? 0.02 : 0); return; }                                              // 부딪히는 순간 굴러가는 소리를 끊어 '쾅'이 묻히지 않게
   // 1) 공이 핀을 때리는 둔탁한 '쿵' (폰 스피커용으로 중음도 함께)
   for (const [f0, f1, type, vol] of [[150, 55, 'sine', 1.0], [420, 140, 'triangle', 0.55]]) {
     const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f1, now + 0.22);
@@ -1097,6 +1171,7 @@ function crash(power) {                                   // '쾅' + 핀들이 �
 }
 function jingle(n) {                                      // 스트라이크 효과음 (연속일수록 길게)
   if (!soundOn || !ac || !whiteBuf) return;
+  if (sfx.strike) { playSfx('strike', 1); return; }
   const now = ac.currentTime, notes = [523, 659, 784, 1047, 1319].slice(0, Math.min(5, 2 + n));
   notes.forEach((f, i) => { const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = f;
     const g = ac.createGain(); const t = now + 0.05 + i * 0.09; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
@@ -1189,11 +1264,12 @@ function drawBoard(cfg) {
   g.globalAlpha = 0.85; g.font = '600 38px "Malgun Gothic", sans-serif'; g.fillText(cfg.sub, 228, 160, 640); g.globalAlpha = 1;
   g.fillStyle = cfg.accent; g.fillRect(880, 34, 112, 40); g.fillStyle = '#0b0f18'; g.font = '800 24px sans-serif'; g.textAlign = 'center'; g.fillText('SPONSOR', 936, 55);
   g.fillStyle = '#00000088'; g.fillRect(12, 204, 1000, 40); g.fillStyle = cfg.accent; g.font = '700 24px "Malgun Gothic", sans-serif';
-  g.fillText('레인 매치 공식 광고판 · 광고 문의는 DM', 512, 225);
+  g.fillText(cfg.strip || '레인 매치 공식 광고판 · 광고 문의 환영', 512, 225);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const boardTex = BOARD_ADS.map(drawBoard);
 billboard.material.map = boardTex[0]; billboard.material.needsUpdate = true;
+applySponsor();
 
 // ---------- 옆 레인 그림 ----------
 masking.geometry.dispose(); masking.geometry = new THREE.BoxGeometry(LX + LX, 0.7, 0.06); masking.position.x = LX / 2;
@@ -1497,7 +1573,7 @@ function startReplay() {
 function renderTVs(dt) {
   setTag(varMode);
   adTimer += dt; if (adTimer > 6) { adTimer = 0; adIdx++; drawTVAds();
-    billboard.material.map = boardTex[adIdx % boardTex.length]; billboardB.material.map = boardTex[(adIdx + 1) % boardTex.length]; }
+    billboard.material.map = sponsorTex || boardTex[adIdx % boardTex.length]; billboardB.material.map = boardTex[(adIdx + 1) % boardTex.length]; }
   if (varMode === 'live') {
     tvC.screen.visible = false; renderer.setRenderTarget(rt); renderer.render(scene, pinCam); renderer.setRenderTarget(null); tvC.screen.visible = true;
     if (tvC.screen.material.map !== rt.texture) { tvC.screen.material.map = rt.texture; tvC.screen.material.needsUpdate = true; }
@@ -1526,7 +1602,7 @@ function tickExtras(dt) {
 drawTVAds();
 
 // 시험용: 콘솔에서 window.__lane.throw(8.2, 0.01, 1) 처럼 던져 볼 수 있음
-window.__lane = { get career() { return career; }, startCareer, get ac() { return ac; }, get meter() { return meter; }, get soundOn() { return soundOn; }, crash: p => crash(p), throw: throwBall, get state() { return state; }, get rolls() { return rolls.slice(); }, setting,
+window.__lane = { sfx, signSponsor, get career() { return career; }, startCareer, get ac() { return ac; }, get meter() { return meter; }, get soundOn() { return soundOn; }, crash: p => crash(p), throw: throwBall, get state() { return state; }, get rolls() { return rolls.slice(); }, setting,
   set x(v) { ballX = v; resetBall(); updateAim(); }, set aim(v) { aimAngle = v; updateAim(); }, set spin(v) { spinPct = v; readouts(); },
   pinsLeft: () => pins.length, prof, addCoins: n => addCoins(n), aimDbg: () => [aimLine.visible, aimMark.position.toArray()],
   ball: () => ({ x: ballBody.position.x, y: ballBody.position.y, z: ballBody.position.z }),
