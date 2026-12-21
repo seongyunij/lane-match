@@ -6,6 +6,21 @@
 <title>레인 매치 시제품</title>
 <meta name="claude:search" content="3D 볼링 게임 시제품. 공을 좌우로 옮겨 서고, 레인을 밀어 조준하고, 회전 다이얼을 맞춘 뒤 공을 당겼다 놓아 던집니다. 빠른 3프레임이나 정식 10프레임으로 치고, 옆 레인 AI(쉬움·보통·프로)나 같은 페이지를 연 사람과 겨루며, 친구에게 점수 도전장 링크를 보낼 수 있습니다. 네온 간판과 TV 세 대(VAR 다시보기·광고)가 있는 볼링장 화면입니다.">
 <meta name="color-scheme" content="dark">
+<meta name="description" content="폰으로 바로 하는 3D 볼링. 훅·백업볼·투핸드, 커리어 대회, 공 수집, 친구 도전장.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="레인 매치 · 3D 볼링">
+<meta property="og:description" content="폰으로 바로 하는 3D 볼링. 내 점수 넘어 볼래?">
+<meta property="og:url" content="https://seongyunij.github.io/lane-match/">
+<meta property="og:image" content="https://seongyunij.github.io/lane-match/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="레인 매치">
+<link rel="apple-touch-icon" href="https://seongyunij.github.io/lane-match/icon-180.png">
+<link rel="icon" type="image/png" href="https://seongyunij.github.io/lane-match/icon-192.png">
+<script>/* GitHub 주소에서만 홈 화면 설치 정보 연결 */ if (/github\.io$/.test(location.hostname)) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); }</script>
 <style>
   :root {
     --bg: #0b1220; --panel: rgba(12, 20, 36, 0.92); --line: #2a3a55; --text: #eef3fb; --muted: #9fb0c8;
@@ -35,6 +50,9 @@
   .mis { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; background: var(--chip); }
   .mis b { font-size: 14px; } .mis small { color: var(--accent); font-weight: 800; font-size: 13px; }
   .mis .bar { grid-column: 1 / -1; height: 5px; background: #0b1220; border-radius: 3px; overflow: hidden; } .mis .bar i { display: block; height: 100%; background: var(--good); }
+  .car { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; background: var(--chip); color: inherit; font: inherit; }
+  .car b { font-size: 14px; } .car small { color: var(--accent); font-weight: 800; font-size: 13px; } .car span { grid-column: 1 / -1; font-size: 12px; opacity: .75; }
+  .car.next { border: 1.5px solid var(--accent); } .car.clear b::after { content: ' · 우승'; color: var(--good); } .car.lock { opacity: .4; }
   .mis.done { border-color: var(--good); } .mis.done b::after { content: ' · 완료'; color: var(--good); }
   .mystats { font-size: 13px; color: var(--muted); margin: 2px 0 6px; }
   /* 더보기 창 */
@@ -167,6 +185,7 @@
     <h3 id="overTitle">3프레임 빠른 승부 끝</h3>
     <div class="big" id="overScore">0</div>
     <div class="hint" id="overNote" style="margin-bottom:14px"></div>
+    <button class="btn" id="careerNext" hidden style="margin-bottom:8px">다음 대회 도전</button>
     <button class="btn" id="again">한 판 더</button>
     <button class="btn2" id="challengeBtn">친구에게 도전장 보내기</button>
     <input class="linkbox" id="challengeLink" readonly hidden aria-label="도전장 링크">
@@ -178,11 +197,14 @@
   <div class="box">
     <div class="phead"><b>더보기</b><button id="moreClose">닫기</button></div>
     <h4>오늘의 미션 (매일 자정 새로)</h4><div id="missions"></div><div class="mystats" id="mystats"></div>
+    <h4>커리어 대회 (동네 → 지역 → 전국)</h4><div id="career"></div>
     <h4>경기 방식 (바꾸면 새 게임)</h4><div class="opts" data-more="mode"></div>
     <h4>AI 실력</h4><div class="opts" data-more="ai"></div>
     <h4>그래픽 품질 (끊기면 낮추세요)</h4><div class="opts" data-more="gfx"></div>
     <h4>소리</h4><div class="opts" data-more="sound"></div>
     <div class="hint" id="gfxNote" style="margin-top:10px"></div>
+    <h4>앱처럼 설치하기</h4>
+    <div class="hint">아이폰: Safari 아래 공유 버튼 → '홈 화면에 추가'<br>안드로이드: Chrome 오른쪽 위 ⋮ → '홈 화면에 추가' (또는 '앱 설치')<br>기록(레벨·코인·공)은 이 폰 안에만 저장돼요 · <a href="https://seongyunij.github.io/lane-match/privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">개인정보 안내</a></div>
   </div>
 </div>
 
@@ -262,6 +284,7 @@ if (!hadProfile && setting.ball !== 'plastic' && BALLS[setting.ball]) prof.balls
 prof.balls = [...new Set((Array.isArray(prof.balls) ? prof.balls : []).filter(id => BALLS[id]).concat('plastic'))];
 for (const k of ['xp', 'level', 'coins']) if (!Number.isFinite(prof[k]) || prof[k] < 0) prof[k] = k === 'level' ? 1 : 0;
 prof.stats = { strikes: 0, games: 0, best: 0, ...(prof.stats || {}) };
+if (!Number.isInteger(prof.career) || prof.career < 0) prof.career = 0;                 // 우승한 커리어 대회 수
 if (!prof.balls.includes(setting.ball)) setting.ball = 'plastic';
 function saveProf() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(prof)); } catch (e) {} }
 const needXp = lv => 100 * lv;
@@ -470,7 +493,7 @@ function isDown(p) {
 }
 
 // ---------- 소리 (파일 없이 만들어 냄) ----------
-let ac = null, master = null, noiseBuf = null, roll = null, lastClack = 0;
+let ac = null, meter = null, whiteBuf = null, master = null, noiseBuf = null, roll = null, lastClack = 0;
 let soundOn = true; try { soundOn = localStorage.getItem('lanematch.sound') !== '0'; } catch (e) {}
 // 아이폰은 무음 스위치가 켜져 있으면 게임 소리를 막음 → '재생' 모드로 바꾸고, 소리 없는 오디오를 한 번 틀어 깨움
 let silentEl = null;
@@ -493,9 +516,12 @@ function audio() {                                         // 손가락이 닿�
       // 폰 스피커에서도 크게: 압축기로 작은 소리를 끌어올림
       const comp = ac.createDynamicsCompressor(); comp.threshold.value = -24; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
       master = ac.createGain(); master.gain.value = 1.4; master.connect(comp); comp.connect(ac.destination);
+      meter = ac.createAnalyser(); meter.fftSize = 2048; comp.connect(meter);   // 소리 크기 측정용
       noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); let b = 0;
       for (let i = 0; i < d.length; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); d[i] = b * 6; }   // 낮은 웅웅거림
+      whiteBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);                                          // 또렷한 '딱'용 잡음
+      const wd = whiteBuf.getChannelData(0); for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
     } catch (e) { ac = null; }
   }
   if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
@@ -513,23 +539,34 @@ function startRoll() {
 function updateRoll(speed, gutter) {
   if (!roll) return;
   const t = ac.currentTime;
-  roll.g.gain.setTargetAtTime(Math.min(0.8, speed / 10), t, 0.05);
+  roll.g.gain.setTargetAtTime(Math.min(0.11, speed / 75), t, 0.05);                   // 굴러가는 소리는 배경 정도로만
   roll.f.frequency.setTargetAtTime(gutter ? 1400 : 450 + speed * 70, t, 0.08);           // 폰 스피커가 내는 소리 높이로
 }
 function stopRoll() { if (!roll) return; const r = roll; roll = null; r.g.gain.setTargetAtTime(0, ac.currentTime, 0.08); setTimeout(() => { try { r.src.stop(); } catch (e) {} }, 400); }
-function clack(strength, low) {                            // 핀 부딪힘: 짧은 나무 소리
-  if (!soundOn || !ac || ac.state !== 'running') return;
+function clack(strength, low) {                            // 핀 부딪힘: 나무 핀의 '딱' (공명 3개 + 짧은 잡음)
+  if (!soundOn || !ac || !whiteBuf) return;
   const now = ac.currentTime;
-  if (now - lastClack < 0.018) return; lastClack = now;
-  const v = Math.min(1, strength);
-  const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = low ? 240 : 1100 + Math.random() * 900;   // 핀 '딱' 소리는 높게
-  const og = ac.createGain(); og.gain.setValueAtTime(0.0001, now); og.gain.exponentialRampToValueAtTime(0.6 * v + 0.05, now + 0.004);
-  og.gain.exponentialRampToValueAtTime(0.0001, now + (low ? 0.25 : 0.09));
-  o.connect(og).connect(master); o.start(now); o.stop(now + 0.3);
-  const n = ac.createBufferSource(); n.buffer = noiseBuf;
-  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = low ? 400 : 2400; bp.Q.value = 1.2;
-  const ng = ac.createGain(); ng.gain.setValueAtTime(0.6 * v, now); ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
-  n.connect(bp).connect(ng).connect(master); n.start(now, Math.random()); n.stop(now + 0.1);
+  if (now - lastClack < 0.015) return; lastClack = now;
+  pinHit(now, Math.min(1, strength), low);
+}
+function pinHit(t, v, low) {
+  const base = low ? 420 : 1150 + Math.random() * 350;
+  [[1, 1, 0.16], [2.31, 0.55, 0.09], [3.6, 0.3, 0.05]].forEach(([mul, amp, len]) => {
+    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = base * mul * (0.97 + Math.random() * 0.06);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(amp * (0.5 * v + 0.04), t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len * (low ? 1.6 : 1));
+    o.connect(g).connect(master); o.start(t); o.stop(t + len * 1.7 + 0.02);
+  });
+  const n = ac.createBufferSource(); n.buffer = whiteBuf;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = low ? 1200 : 3200; bp.Q.value = 0.9;
+  const ng = ac.createGain(); ng.gain.setValueAtTime(0.7 * v + 0.05, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+  n.connect(bp).connect(ng).connect(master); n.start(t, Math.random() * 0.8); n.stop(t + 0.04);
+}
+function uiTick() {                                        // 버튼 누를 때 작은 '톡' (소리가 켜졌는지 바로 알 수 있게)
+  if (!soundOn || !ac) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.04);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+  o.connect(g).connect(master); o.start(t); o.stop(t + 0.08);
 }
 
 // ---------- 사람 손은 매번 조금씩 다르게 던진다: 고정 스트라이크 방지 ----------
@@ -540,7 +577,7 @@ const boardIdx = x => THREE.MathUtils.clamp(Math.floor((HALF - x) / BOARD), 0, 3
 function oilLenAt(x, w = wear) { return OILS[setting.oil].len * (1 - 0.3 * w[boardIdx(x)]); }
 let wearTrack = [];
 
-addEventListener('pointerdown', () => { if (soundOn) audio(); }, { capture: true });
+addEventListener('pointerdown', e => { if (!soundOn) return; audio(); if (e.target.closest && e.target.closest('button, .q, .opt')) uiTick(); }, { capture: true });
 
 // ---------- 경기 상태 ----------
 let state = 'ready';      // ready | rolling | settling | done
@@ -883,6 +920,44 @@ function applySetting() { ballMesh.material.color.setHex(BALLS[setting.ball].col
 document.querySelectorAll('.q[data-key]').forEach(b => b.addEventListener('click', () => openPop(b.dataset.key)));
 document.getElementById('popClose').onclick = closePop;
 popEl.addEventListener('click', e => { if (e.target === popEl) closePop(); });
+// ---------- 커리어 대회: 동네 → 지역 → 전국. 상대 점수를 넘으면 우승·상금·다음 대회 ----------
+const TIERS = [
+  { name: '동네 볼링장', sign: '동네 볼링장 리그', col: '#36e0ff', main: '#36e0ff' },
+  { name: '지역 오픈', sign: '지역 오픈 챔피언십', col: '#f2b705', main: '#ff8a00' },
+  { name: '전국 대회', sign: '전국 볼링 챔피언십', col: '#ffd84a', main: '#ff3fa4' }];
+const CAREER = [
+  { tier: 0, name: '동네 신인전', foe: '볼링 새내기 민수', mode: 'quick', lo: 24, hi: 34, prize: 60 },
+  { tier: 0, name: '동네 클럽 리그', foe: '동호회 총무 지연', mode: 'quick', lo: 34, hi: 44, prize: 90 },
+  { tier: 0, name: '동네 챔피언전', foe: '볼링장 터줏대감 박 사장', mode: 'quick', lo: 42, hi: 52, prize: 130 },
+  { tier: 1, name: '지역 오픈 예선', foe: '고교 에이스 하준', mode: 'quick', lo: 50, hi: 60, prize: 170 },
+  { tier: 1, name: '지역 오픈 본선', foe: '실업팀 출신 서윤', mode: 'ten', lo: 115, hi: 140, prize: 250 },
+  { tier: 1, name: '지역 챔피언십', foe: '지역 3연패 강 프로', mode: 'ten', lo: 140, hi: 165, prize: 350 },
+  { tier: 2, name: '전국 선발전', foe: '상비군 도현', mode: 'ten', lo: 160, hi: 185, prize: 450 },
+  { tier: 2, name: '전국 본선', foe: '베테랑 프로 유나', mode: 'ten', lo: 180, hi: 205, prize: 600 },
+  { tier: 2, name: '전국 챔피언십 결승', foe: '디펜딩 챔피언 태오', mode: 'ten', lo: 200, hi: 225, prize: 1000 }];
+let career = null;                                         // 지금 치르는 대회 { i, target }
+function startCareer(i) {
+  const ev = CAREER[i]; if (!ev || i > prof.career) return;
+  career = { i, target: ev.lo + Math.floor(Math.random() * (ev.hi - ev.lo + 1)) };
+  challenge = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  setting.mode = ev.mode; save(); setVenue(ev.tier); newGame(true);
+  showHint(`${TIERS[ev.tier].name} · ${ev.name}! 상대 ${ev.foe} ${career.target}점을 넘으면 우승 (상금 ${ev.prize}코인)`, 6500);
+}
+function endCareer() { if (!career) return; career = null; setVenue(-1); renderGoal(); }
+function renderCareer() {
+  const box = document.getElementById('career'); box.innerHTML = '';
+  CAREER.forEach((ev, i) => {
+    const st = i < prof.career ? 'clear' : i === prof.career ? 'next' : 'lock', d = document.createElement('button');
+    d.className = 'car ' + st; d.innerHTML = '<b></b><small></small><span></span>';
+    d.querySelector('b').textContent = `${i + 1}. ${ev.name}`;
+    d.querySelector('small').textContent = st === 'lock' ? '잠김' : st === 'clear' ? '다시 하기' : `상금 ${ev.prize}`;
+    d.querySelector('span').textContent = `${TIERS[ev.tier].name} · ${MODES[ev.mode].name} · 상대 ${ev.foe} (${ev.lo}~${ev.hi}점)`;
+    if (st !== 'lock') d.onclick = () => startCareer(i);
+    box.appendChild(d);
+  });
+}
+document.getElementById('careerNext').onclick = () => { if (career) startCareer(career.i + 1); };
+
 // ---------- 더보기: 경기 방식 · AI 실력 · 그래픽 · 소리 ----------
 const moreEl = document.getElementById('more');
 const MORE = { mode: MODES, ai: AI_LEVELS, gfx: GFX, sound: { on: { name: '켬', desc: '' }, off: { name: '끔', desc: '' } } };
@@ -895,7 +970,7 @@ function renderMissions() {
   document.getElementById('mystats').textContent = `Lv.${prof.level} · ${prof.coins}코인 · 공 ${prof.balls.length}/${Object.keys(BALLS).length}개 · 최고 ${prof.stats.best}점 · 스트라이크 ${prof.stats.strikes}개${m.bonus ? ' · 오늘 미션 다 깸' : ''}`;
 }
 function renderMore() {
-  renderMissions();
+  renderMissions(); renderCareer();
   document.querySelectorAll('[data-more]').forEach(box => {
     const key = box.dataset.more, cur = key === 'sound' ? (soundOn ? 'on' : 'off') : setting[key]; box.innerHTML = '';
     for (const [id, o] of Object.entries(MORE[key])) {
@@ -908,7 +983,7 @@ function renderMore() {
 }
 function chooseMore(key, id) {
   if (key === 'sound') { soundOn = id === 'on'; try { localStorage.setItem('lanematch.sound', soundOn ? '1' : '0'); } catch (e) {} if (soundOn) { audio(); setTimeout(() => { crash(0.8); jingle(2); }, 150); } }   // 켬 = 시험 소리
-  else if (key === 'mode') { if (setting.mode !== id) { setting.mode = id; save(); newGame(true); showHint(`${MODES[id].name}으로 새 게임을 시작해요`); } }
+  else if (key === 'mode') { if (setting.mode !== id) { setting.mode = id; save(); endCareer(); newGame(true); showHint(`${MODES[id].name}으로 새 게임을 시작해요`); } }
   else if (key === 'gfx') { setting.gfx = id; save(); applyGfx(id === 'auto' ? 'high' : id); }
   else { setting[key] = id; save(); }
   renderMore();
@@ -924,10 +999,21 @@ function gameOver() {
   let note = `${STYLES[setting.style].name} · ${BALLS[setting.ball].name} · ${OILS[setting.oil].name} · 옆 레인 ${B.who.name} 지금 ${totalOf(B.rolls)}점`;
   if (challenge && challenge.mode === setting.mode) { const goal = totalOf(challenge.rolls);
     note = (total > goal ? `도전 성공! 친구 기록 ${goal}점을 넘었어요` : total === goal ? `친구 기록 ${goal}점과 동점` : `아쉽게 실패 · 친구 기록 ${goal}점`) + '\n' + note; }
+  let careerWon = false, careerLine = '';
+  if (career && CAREER[career.i].mode === setting.mode) { const ev = CAREER[career.i], first = career.i >= prof.career;
+    careerWon = total > career.target;
+    if (careerWon) { const prize = first ? ev.prize : Math.round(ev.prize / 4); if (first) prof.career = career.i + 1; addCoins(prize); saveProf(); jingle(4);
+      const last = career.i === CAREER.length - 1;
+      document.getElementById('overTitle').textContent = last ? '전국 챔피언!' : `${ev.name} 우승!`;
+      careerLine = `${ev.foe} ${career.target}점을 넘었어요 · 상금 ${prize}코인${first ? '' : ' (다시 하기)'}${last && first ? '\n이제 전국 챔피언입니다' : ''}\n`; }
+    else { document.getElementById('overTitle').textContent = `${ev.name} 아쉽게 패배`;
+      careerLine = `${ev.foe} ${career.target}점에 못 미쳤어요 · '한 판 더'로 다시 도전\n`; } }
+  const nextBtn = document.getElementById('careerNext'); nextBtn.hidden = !(careerWon && career.i + 1 < CAREER.length && career.i + 1 <= prof.career);
+  if (!nextBtn.hidden) nextBtn.textContent = `다음 대회: ${CAREER[career.i + 1].name}`;
   const coins = 30 + Math.floor(total / 3), bonusXp = FRAMES > 3 ? 40 : 20;
   addCoins(coins); prof.stats.games++; prof.stats.best = Math.max(prof.stats.best, total); addXp(bonusXp);
   missionEvent('game', { total, ten: FRAMES > 3, beatAi: total > totalOf(B.rolls) });
-  note = `+${coins} 코인 · +${bonusXp} XP 보너스 · 지금 Lv.${prof.level} · ${prof.coins}코인\n` + note;
+  note = careerLine + `+${coins} 코인 · +${bonusXp} XP 보너스 · 지금 Lv.${prof.level} · ${prof.coins}코인\n` + note;
   const ov = document.getElementById('overNote'); ov.style.whiteSpace = 'pre-line'; ov.textContent = note;
   document.getElementById('challengeLink').hidden = true; delete document.getElementById('challengeLink').dataset.sent; document.getElementById('challengeNote').hidden = true;
   document.getElementById('over').classList.add('open');
@@ -952,6 +1038,7 @@ document.getElementById('challengeBtn').onclick = () => {
 };
 function renderGoal() {
   const el = document.getElementById('goal');
+  if (career) { el.hidden = false; el.textContent = `vs ${CAREER[career.i].foe} ${career.target}`; return; }
   if (!challenge || challenge.mode !== setting.mode) { el.hidden = true; return; }
   el.hidden = false; el.textContent = `목표 ${totalOf(challenge.rolls)}`;
 }
@@ -986,27 +1073,37 @@ function impactTick(dt) {
     for (let i = 0; i < DUST; i++) { dustVel[i][1] -= 5 * sdt; arr[i * 3] += dustVel[i][0] * sdt; arr[i * 3 + 1] = Math.max(0, arr[i * 3 + 1] + dustVel[i][1] * sdt); arr[i * 3 + 2] += dustVel[i][2] * sdt; }
     dustGeo.attributes.position.needsUpdate = true; dust.material.opacity = Math.max(0, dustLife / 0.7); }
 }
-function crash(power) {                                   // 묵직한 쾅 + 핀이 흩어지는 소리
-  if (!soundOn || !ac || ac.state !== 'running') return;
-  const now = ac.currentTime;
-  const thump = ac.createOscillator(); thump.type = 'triangle'; thump.frequency.setValueAtTime(260, now); thump.frequency.exponentialRampToValueAtTime(90, now + 0.25);
-  const tg = ac.createGain(); tg.gain.setValueAtTime(0.9 * power + 0.2, now); tg.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-  thump.connect(tg).connect(master); thump.start(now); thump.stop(now + 0.4);
-  for (const [f, q, len, vol] of [[900, 0.7, 0.6, 1.2], [2400, 1.2, 0.45, 1.0], [4200, 1.5, 0.3, 0.6]]) {
-    const n = ac.createBufferSource(); n.buffer = noiseBuf; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
-    const g = ac.createGain(); g.gain.setValueAtTime(vol * (0.4 + power), now); g.gain.exponentialRampToValueAtTime(0.001, now + len);
-    n.connect(bp).connect(g).connect(master); n.start(now, Math.random()); n.stop(now + len + 0.05);
+function crash(power) {                                   // '쾅' + 핀들이 연달아 '따다닥' 쓰러지는 소리
+  if (!soundOn || !ac || !whiteBuf) return;
+  const now = ac.currentTime, p = Math.min(1, power);
+  stopRoll();                                              // 부딪히는 순간 굴러가는 소리를 끊어 '쾅'이 묻히지 않게
+  // 1) 공이 핀을 때리는 둔탁한 '쿵' (폰 스피커용으로 중음도 함께)
+  for (const [f0, f1, type, vol] of [[150, 55, 'sine', 1.0], [420, 140, 'triangle', 0.55]]) {
+    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f1, now + 0.22);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(vol * (0.5 + 0.6 * p), now + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+    o.connect(g).connect(master); o.start(now); o.stop(now + 0.35);
   }
+  // 2) 맞는 순간의 날카로운 '팍'
+  const n = ac.createBufferSource(); n.buffer = whiteBuf; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.6;
+  const ng = ac.createGain(); ng.gain.setValueAtTime(0.9 * (0.4 + p), now); ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+  n.connect(bp).connect(ng).connect(master); n.start(now); n.stop(now + 0.15);
+  // 3) 핀끼리 부딪히며 쓰러지는 '따다닥' (세게 칠수록 많고 길게)
+  const count = Math.round(8 + 16 * p), span = 0.25 + 0.45 * p;
+  for (let i = 0; i < count; i++) { const k = Math.pow(Math.random(), 1.6); pinHit(now + 0.01 + k * span, (1 - k * 0.75) * (0.55 + 0.45 * Math.random()), Math.random() < 0.15); }
+  // 4) 핀이 바닥·벽에 흩어지는 '스르르'
+  const n2 = ac.createBufferSource(); n2.buffer = whiteBuf; const bp2 = ac.createBiquadFilter(); bp2.type = 'bandpass'; bp2.frequency.value = 1400; bp2.Q.value = 0.8;
+  const g2 = ac.createGain(); g2.gain.setValueAtTime(0.0001, now); g2.gain.exponentialRampToValueAtTime(0.25 * (0.3 + p), now + 0.08); g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.3 + 0.6 * p);
+  n2.connect(bp2).connect(g2).connect(master); n2.start(now, Math.random() * 0.2); n2.stop(now + 1);
 }
 function jingle(n) {                                      // 스트라이크 효과음 (연속일수록 길게)
-  if (!soundOn || !ac || ac.state !== 'running') return;
+  if (!soundOn || !ac || !whiteBuf) return;
   const now = ac.currentTime, notes = [523, 659, 784, 1047, 1319].slice(0, Math.min(5, 2 + n));
   notes.forEach((f, i) => { const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = f;
-    const g = ac.createGain(); const t = now + 0.05 + i * 0.09; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    const g = ac.createGain(); const t = now + 0.05 + i * 0.09; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
     o.connect(g).connect(master); o.start(t); o.stop(t + 0.25); });
-  const n2 = ac.createBufferSource(); n2.buffer = noiseBuf; const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200;   // 함성 느낌
+  const n2 = ac.createBufferSource(); n2.buffer = whiteBuf; n2.loop = true; const hp = ac.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 1500; hp.Q.value = 0.5;   // 함성 느낌
   const g2 = ac.createGain(); g2.gain.setValueAtTime(0.0001, now); g2.gain.exponentialRampToValueAtTime(0.25, now + 0.3); g2.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
-  n2.connect(hp).connect(g2).connect(master); n2.start(now, Math.random()); n2.stop(now + 1.7);
+  n2.connect(hp).connect(g2).connect(master); n2.start(now); n2.stop(now + 1.7);
 }
 
 // ---------- 카메라·루프 ----------
@@ -1269,15 +1366,15 @@ if (window.claude && typeof window.claude.use === 'function') {
 // ---------- 볼링장 꾸미기: 네온 간판 벽 · 천장 조명 · 카펫 · 양옆 레인 · 레인 번호 ----------
 scene.background = new THREE.Color(0x0b0718); scene.fog = new THREE.Fog(0x0b0718, 28, 44);
 const GAME_NAME = 'LANE MATCH', GAME_NAME_KO = '레인 매치';
-function signTexture() {
+function signTexture(venue) {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 640; const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 640); grad.addColorStop(0, '#1b0f3f'); grad.addColorStop(1, '#090514');
   g.fillStyle = grad; g.fillRect(0, 0, 2048, 640);
   g.globalAlpha = 0.5; for (let i = 0; i < 140; i++) { g.fillStyle = ['#ff3fa4', '#36e0ff', '#f2b705'][i % 3]; g.fillRect(Math.random() * 2048, Math.random() * 640, 3, 3); } g.globalAlpha = 1;
   const neon = (txt, y, size, col) => { g.font = `900 ${size}px "Arial Black", "Malgun Gothic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.shadowColor = col; g.shadowBlur = 40; g.fillStyle = col; g.fillText(txt, 1024, y); g.shadowBlur = 12; g.fillStyle = '#ffffff'; g.fillText(txt, 1024, y); g.shadowBlur = 0; };
-  neon(GAME_NAME, 255, 150, '#ff3fa4');
-  neon(`${GAME_NAME_KO} · BOWLING CLUB`, 95, 58, '#36e0ff');
+  neon(GAME_NAME, 255, 150, venue ? venue.main : '#ff3fa4');
+  neon(venue ? `${GAME_NAME_KO} · ${venue.sign}` : `${GAME_NAME_KO} · BOWLING CLUB`, 95, 58, venue ? venue.col : '#36e0ff');
   g.strokeStyle = '#f2b705'; g.lineWidth = 8; g.shadowColor = '#f2b705'; g.shadowBlur = 24;
   g.beginPath(); g.moveTo(560, 360); g.lineTo(1488, 360); g.stroke(); g.shadowBlur = 0;
   // 양쪽 핀 그림
@@ -1287,6 +1384,7 @@ function signTexture() {
 }
 const signWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 5), new THREE.MeshBasicMaterial({ map: signTexture() }));
 signWall.position.set(0.15, 3.1, DECK_END - 1.6); scene.add(signWall);
+function setVenue(tier) { const old = signWall.material.map; signWall.material.map = signTexture(TIERS[tier]); signWall.material.needsUpdate = true; old.dispose(); }
 // 볼링장 카펫 (어두운 바탕에 색 조각)
 function carpetTexture() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
@@ -1428,7 +1526,7 @@ function tickExtras(dt) {
 drawTVAds();
 
 // 시험용: 콘솔에서 window.__lane.throw(8.2, 0.01, 1) 처럼 던져 볼 수 있음
-window.__lane = { throw: throwBall, get state() { return state; }, get rolls() { return rolls.slice(); }, setting,
+window.__lane = { get career() { return career; }, startCareer, get ac() { return ac; }, get meter() { return meter; }, get soundOn() { return soundOn; }, crash: p => crash(p), throw: throwBall, get state() { return state; }, get rolls() { return rolls.slice(); }, setting,
   set x(v) { ballX = v; resetBall(); updateAim(); }, set aim(v) { aimAngle = v; updateAim(); }, set spin(v) { spinPct = v; readouts(); },
   pinsLeft: () => pins.length, prof, addCoins: n => addCoins(n), aimDbg: () => [aimLine.visible, aimMark.position.toArray()],
   ball: () => ({ x: ballBody.position.x, y: ballBody.position.y, z: ballBody.position.z }),
