@@ -38,7 +38,7 @@
   .score.ten { flex: 1; min-width: 0; gap: 2px; }
   .score.ten .frame { min-width: 0; flex: 1 1 0; border-radius: 4px; }
   .score.ten .frame:last-child { flex: 1.45 1 0; }
-  .score.ten .rolls span { width: auto; flex: 1; height: 15px; line-height: 15px; font-size: 10px; }
+  .score.ten .rolls span { width: auto; flex: 1; height: 15px; line-height: 15px; font-size: 11px; }
   .score.ten .rolls .no { display: none; }
   .score.ten .total { height: 17px; line-height: 17px; font-size: 11px; }
   .goal { display: block; font-size: 11px; color: var(--accent); font-weight: 700; }
@@ -68,7 +68,7 @@
     border-left: 1px solid var(--line); }
   .frame .total { height: 24px; line-height: 24px; text-align: center; font-weight: 800; font-size: 15px; }
   .frame.on { border-color: var(--accent); }
-  .frame .no { font-size: 10px; color: var(--muted); padding: 2px 5px; float: left; }
+  .frame .no { font-size: 11px; color: var(--muted); padding: 2px 5px; float: left; }
   .sum { margin-left: auto; text-align: right; font-weight: 800; font-size: 22px; }
   .sum small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
   .bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
@@ -132,7 +132,7 @@
   .tut .lane { position: absolute; left: 50%; bottom: 0; width: 120px; height: 150px; transform: translateX(-50%); background: linear-gradient(#e3b979, #c48d4a);
     clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); }
   .tut .tball { position: absolute; left: 50%; bottom: 14px; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff6b6b, #a01818); }
-  .tut .pins { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); color: #fff; font-size: 10px; letter-spacing: 1px; }
+  .tut .pins { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); color: #fff; font-size: 11px; letter-spacing: 1px; }
   .tut .finger { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; background: #ffffff55; }
   .tut .s1 .tball { animation: tSide 1.6s ease-in-out infinite; } .tut .s1 .finger { bottom: 20px; left: 50%; margin-left: -11px; animation: tSide 1.6s ease-in-out infinite; }
   .tut .s2 .finger { top: 60px; left: 50%; margin-left: -11px; animation: tSide 1.6s ease-in-out infinite; }
@@ -156,6 +156,7 @@
   .btn { width: 100%; min-height: 52px; border: 0; border-radius: 8px; background: var(--accent); color: #111; font-size: 17px; font-weight: 800; }
   .over .box { text-align: center; }
   .over .big { font-size: 56px; font-weight: 900; margin: 8px 0; }
+  .cg .webonly, .cg #challengeBtn, .cg #challengeLink, .cg #challengeNote { display: none !important; }
   .loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; }
 </style>
 </head>
@@ -237,8 +238,8 @@
     <h4>언어 / Language</h4><div class="opts" id="langOpts"><button class="opt" data-lang="ko"><b>한국어</b></button><button class="opt" data-lang="en"><b>English</b></button></div>
     <button class="btn2" id="tutAgain">조작 방법 다시 보기</button>
     <div class="hint" id="gfxNote" style="margin-top:10px"></div>
-    <h4>앱처럼 설치하기</h4>
-    <div class="hint">아이폰: Safari 아래 공유 버튼 → '홈 화면에 추가'<br>안드로이드: Chrome 오른쪽 위 ⋮ → '홈 화면에 추가' (또는 '앱 설치')<br>기록(레벨·코인·공)은 이 폰 안에만 저장돼요 · <a href="https://seongyunij.github.io/lane-match/privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">개인정보 안내</a> · <a href="https://seongyunij.github.io/lane-match/ads.html" target="_blank" rel="noopener" style="color:var(--accent)">광고 안내</a></div>
+    <h4 class="webonly">앱처럼 설치하기</h4>
+    <div class="hint"><span class="webonly">아이폰: Safari 아래 공유 버튼 → '홈 화면에 추가'<br>안드로이드: Chrome 오른쪽 위 ⋮ → '홈 화면에 추가' (또는 '앱 설치')<br></span>기록(레벨·코인·공)은 이 폰 안에만 저장돼요 · <a href="https://seongyunij.github.io/lane-match/privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">개인정보 안내</a><span class="webonly"> · <a href="https://seongyunij.github.io/lane-match/ads.html" target="_blank" rel="noopener" style="color:var(--accent)">광고 안내</a></span></div>
   </div>
 </div>
 
@@ -249,6 +250,20 @@
 } }
 </script>
 <script type="module">
+// ---------- CrazyGames: 그 사이트에서 열릴 때만 SDK 사용 (다른 곳에서는 아무 일도 안 함) ----------
+const ON_CG = window.LM_PLATFORM === 'crazygames' || /(^|\.)crazygames\.[a-z]+$/.test(location.hostname);
+if (ON_CG) document.documentElement.classList.add('cg');
+let cgSdk = null, cgPlaying = false;
+const cgReady = (async () => { if (!ON_CG || !window.CrazyGames) return;
+  try { await Promise.race([window.CrazyGames.SDK.init(), new Promise((_, r) => setTimeout(() => r('timeout'), 8000))]);
+    if (window.CrazyGames.SDK.environment === 'disabled') return; cgSdk = window.CrazyGames.SDK;
+    try { cgSdk.game.loadingStart(); } catch (e) {}
+    cgSdk.game.addSettingsChangeListener(() => applyCgMute()); applyCgMute();
+  } catch (e) { cgSdk = null; } })();
+function cgPlay(on) { if (!cgSdk || cgPlaying === on) return; cgPlaying = on; try { on ? cgSdk.game.gameplayStart() : cgSdk.game.gameplayStop(); } catch (e) {} }
+function cgHappy() { try { cgSdk && cgSdk.game.happytime(); } catch (e) {} }
+function cgMuted() { try { return !!(cgSdk && cgSdk.game.settings.muteAudio); } catch (e) { return false; } }
+function applyCgMute() { try { if (master) master.gain.value = cgMuted() ? 0 : 1.4; } catch (e) {} }
 // ---------- 언어: 한국어 / English. ?lang=en, 저장된 선택, 브라우저 언어 순으로 정함 ----------
 // 화면에 한글이 나타나면 아래 사전·규칙으로 영어로 바꿈 (HTML 글자, 버튼, 게임 속 간판·광고판·TV 글자까지)
 const LANG = (() => { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'ko') { try { localStorage.setItem('lanematch.lang', q); } catch (e) {} return q; }
@@ -294,6 +309,7 @@ const EN = {
   '하이퍼 볼링': 'Hyper Bowling', '프로가 쓰는 장비': 'Gear the pros use', '내 스폰서 · 계약 중': 'MY SPONSOR · SIGNED', '내 레인 광고판에 걸려요': 'shown on your lane billboard',
   '스폰서 제안이 왔어요! 더보기 → 스폰서에서 골라 보세요': 'Sponsor offer! Pick one in More → Sponsors',
   '커리어 3번 대회(동네 챔피언전)에서 우승하면 첫 스폰서 제안이 와요': 'Win career event 3 (Local Championship) to get your first sponsor offer',
+  '스트라이크 존': 'STRIKE ZONE', '오늘도 10핀 모두 쓰러뜨려요': 'Knock down all 10 pins today', '커리어 9개 대회에 도전': 'Take on 9 career events', '오늘의 경기': 'TODAY\'S MATCH', '옆 레인 상대를 이겨 보세요': 'Beat your next-lane rival', '볼링 클럽': 'BOWLING CLUB', '레벨을 올리고 새 공을 모아요': 'Level up and collect new balls', '레인 매치 · 볼링 클럽': 'LANE MATCH · BOWLING CLUB',
   '여기에 광고하세요': 'Your ad here', '광고판 문의 · DM': 'Billboard ads · DM us', '광고 문의 · DM': 'Ads · DM us', '친구에게 도전장을 보내 보세요': 'Challenge a friend',
   'TV 광고 자리': 'TV ad slot', '경기 중 계속 보이는 화면': 'Seen all game long', '옆 레인에서 친구와 대결': 'Play a friend in the next lane', '제휴 볼링장': 'Partner alley', '우리 볼링장을 소개하세요': 'Feature your bowling alley',
   '레인 매치 공식 광고판 · 광고 문의 환영': 'LANE MATCH OFFICIAL BILLBOARD · ADS WELCOME', 'VAR 다시보기': 'VAR REPLAY', '옆 레인': 'Next lane', '실시간 상대': 'live rival', 'AI 상대': 'AI rival', '상대': 'Rival',
@@ -371,12 +387,12 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 
 // ---------- 광고판 설정: 주소 뒤 ?ad=문구&adsub=작은문구&adbg=%230b1f3a 로 바로 바꿔 보여 줄 수 있음 ----------
-const params = new URLSearchParams(location.search);
+const params = new URLSearchParams(ON_CG ? '' : location.search);   // CrazyGames에서는 광고 문구 바꾸기 끔
 const clean = (v, n) => (v || '').replace(/[<>]/g, '').slice(0, n);
 const hex = v => /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : null;
 const BILLBOARD = {
-  title: clean(params.get('ad'), 24) || '여기에 광고하세요',
-  sub: clean(params.get('adsub'), 40) || '광고판 문의 · DM',
+  title: clean(params.get('ad'), 24) || (ON_CG ? '스트라이크 존' : '여기에 광고하세요'),
+  sub: clean(params.get('adsub'), 40) || (ON_CG ? '오늘도 10핀 모두 쓰러뜨려요' : '광고판 문의 · DM'),
   bg: hex(params.get('adbg')) || '#0b1f3a',
   fg: '#ffffff',
   accent: hex(params.get('adaccent')) || '#f2b705',
@@ -683,7 +699,7 @@ function audio() {                                         // 손가락이 닿�
       ac = new (window.AudioContext || window.webkitAudioContext)();
       // 폰 스피커에서도 크게: 압축기로 작은 소리를 끌어올림
       const comp = ac.createDynamicsCompressor(); comp.threshold.value = -24; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
-      master = ac.createGain(); master.gain.value = 1.4; master.connect(comp); comp.connect(ac.destination);
+      master = ac.createGain(); master.gain.value = cgMuted() ? 0 : 1.4; master.connect(comp); comp.connect(ac.destination);
       meter = ac.createAnalyser(); meter.fftSize = 2048; comp.connect(meter);   // 소리 크기 측정용
       noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); let b = 0;
@@ -1227,9 +1243,9 @@ function chooseMore(key, id) {
   else { setting[key] = id; save(); }
   renderMore();
 }
-document.getElementById('moreBtn').onclick = () => { if (state !== 'ready') return; renderMore(); moreEl.classList.add('open'); };
-document.getElementById('moreClose').onclick = () => moreEl.classList.remove('open');
-moreEl.addEventListener('click', e => { if (e.target === moreEl) moreEl.classList.remove('open'); });
+document.getElementById('moreBtn').onclick = () => { if (state !== 'ready') return; renderMore(); moreEl.classList.add('open'); cgPlay(false); };
+document.getElementById('moreClose').onclick = () => { moreEl.classList.remove('open'); if (state !== 'done') cgPlay(true); };
+moreEl.addEventListener('click', e => { if (e.target === moreEl) { moreEl.classList.remove('open'); if (state !== 'done') cgPlay(true); } });
 function gameOver() {
   if (state !== 'done') return;                                  // 그 사이 새 게임이 시작됐으면 띄우지 않음
   const total = scores()[FRAMES - 1] ?? 0;
@@ -1258,14 +1274,14 @@ function gameOver() {
   note = careerLine + `+${coins} 코인${sponCoins ? ` (스폰서 ${spon.name} +${sponCoins})` : ''} · +${bonusXp} XP 보너스 · 지금 Lv.${prof.level} · ${prof.coins}코인\n` + note;
   const ov = document.getElementById('overNote'); ov.style.whiteSpace = 'pre-line'; ov.textContent = note;
   document.getElementById('challengeLink').hidden = true; delete document.getElementById('challengeLink').dataset.sent; document.getElementById('challengeNote').hidden = true;
-  document.getElementById('over').classList.add('open');
+  document.getElementById('over').classList.add('open'); cgPlay(false); if (careerWon) cgHappy();
 }
 function newGame(resetAi) {
   FRAMES = MODES[setting.mode].frames;
   document.getElementById('over').classList.remove('open'); moreEl.classList.remove('open');
   rolls = []; frameIdx = 0; ballInFrame = 0; streak = 0; wear = new Array(39).fill(0); rack(); resetBall(); publish(); state = 'ready'; aimLine.visible = true; updateAim(); renderScore(); renderQuick();
   if (resetAi) AI_LANES.forEach(ln => { if (ln.B.who.kind === 'ai') { ln.resetB(); ln.schedule(1500 + Math.random() * 3000); } });   // 경기 방식이 바뀌면 AI도 새 게임
-  renderGoal();
+  renderGoal(); cgPlay(true);
 }
 document.getElementById('again').onclick = () => newGame(false);
 function challengeCode() { return 'vs-' + (setting.mode === 'ten' ? 't' : 'q') + rolls.map(v => v === 10 ? 'x' : String(v)).join(''); }
@@ -1412,12 +1428,12 @@ const LX = 1.95;                                  // 옆 레인 가운데 x
 const listParam = (k, n) => (params.get(k) || '').split('|').map(v => clean(v, n)).filter(Boolean);
 
 // ---------- 광고 묶음 (주소 뒤 ?ad=가|나 , ?tv=가|나 로 바꿔 보여 줄 수 있음) ----------
-const BOARD_ADS = (listParam('ad', 24).length ? listParam('ad', 24) : ['여기에 광고하세요', '레인 매치']).map((t, i) => ({
-  title: t, sub: i === 0 ? BILLBOARD.sub : '친구에게 도전장을 보내 보세요', bg: i % 2 ? '#3a1324' : BILLBOARD.bg, accent: i % 2 ? '#ff8a3d' : BILLBOARD.accent }));
+const BOARD_ADS = (listParam('ad', 24).length ? listParam('ad', 24) : [BILLBOARD.title, '레인 매치']).map((t, i) => ({
+  title: t, sub: i === 0 ? BILLBOARD.sub : (ON_CG ? '커리어 9개 대회에 도전' : '친구에게 도전장을 보내 보세요'), bg: i % 2 ? '#3a1324' : BILLBOARD.bg, accent: i % 2 ? '#ff8a3d' : BILLBOARD.accent }));
 const TV_ADS = (listParam('tv', 20).length ? listParam('tv', 20).map(t => ({ title: t, sub: '광고 문의 · DM' })) : [
-  { title: 'TV 광고 자리', sub: '경기 중 계속 보이는 화면' },
+  ON_CG ? { title: '오늘의 경기', sub: '옆 레인 상대를 이겨 보세요' } : { title: 'TV 광고 자리', sub: '경기 중 계속 보이는 화면' },
   { title: '레인 매치', sub: '옆 레인에서 친구와 대결' },
-  { title: '제휴 볼링장', sub: '우리 볼링장을 소개하세요' },
+  ON_CG ? { title: '볼링 클럽', sub: '레벨을 올리고 새 공을 모아요' } : { title: '제휴 볼링장', sub: '우리 볼링장을 소개하세요' },
 ]).map((a, i) => ({ ...a, bg: ['#13203a', '#3a1320', '#0f3a2c'][i % 3], accent: ['#f2b705', '#ff8a3d', '#5be0a8'][i % 3] }));
 
 // 핀 위 광고판: 로고 자리 · 이름 · 문구 · SPONSOR 표시 · 아래 띠
@@ -1433,7 +1449,7 @@ function drawBoard(cfg) {
   g.globalAlpha = 0.85; g.font = '600 38px "Malgun Gothic", sans-serif'; g.fillText(cfg.sub, 228, 160, 640); g.globalAlpha = 1;
   g.fillStyle = cfg.accent; g.fillRect(880, 34, 112, 40); g.fillStyle = '#0b0f18'; g.font = '800 24px sans-serif'; g.textAlign = 'center'; g.fillText('SPONSOR', 936, 55);
   g.fillStyle = '#00000088'; g.fillRect(12, 204, 1000, 40); g.fillStyle = cfg.accent; g.font = '700 24px "Malgun Gothic", sans-serif';
-  g.fillText(cfg.strip || '레인 매치 공식 광고판 · 광고 문의 환영', 512, 225);
+  g.fillText(cfg.strip || (ON_CG ? '레인 매치 · 볼링 클럽' : '레인 매치 공식 광고판 · 광고 문의 환영'), 512, 225);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const boardTex = BOARD_ADS.map(drawBoard);
@@ -1667,7 +1683,7 @@ function drawAd(c, a) {
   g.fillStyle = a.accent; g.fillRect(0, 0, 512, 10); g.fillRect(24, 230, 120, 6);
   g.fillStyle = '#fff'; g.font = '800 54px "Malgun Gothic", sans-serif'; g.textBaseline = 'middle'; g.fillText(a.title, 24, 110, 464);
   g.globalAlpha = 0.85; g.font = '600 28px "Malgun Gothic", sans-serif'; g.fillText(a.sub, 24, 178, 464); g.globalAlpha = 1;
-  g.fillStyle = a.accent; g.font = '800 18px sans-serif'; g.fillText('AD', 462, 260);
+  g.fillStyle = a.accent; g.font = '800 18px sans-serif'; g.fillText(ON_CG ? 'TV' : 'AD', 462, 260);
 }
 const TVS = [];
 const TV_Z = -12, TV_Y = 1.98;                                  // 레인 중간 위: 공을 따라가는 동안에도 화면 위쪽에 계속 보임
@@ -1690,7 +1706,7 @@ const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.086), new THREE.MeshB
 let tagShown = '';
 function setTag(mode) {
   if (tagShown === mode) return; tagShown = mode; const g = tagC.getContext('2d'); g.clearRect(0, 0, 256, 48);
-  const [txt, col] = mode === 'live' ? ['LIVE', '#e5484d'] : mode === 'replay' ? ['VAR 다시보기', '#f2b705'] : ['AD', '#5a6b85'];
+  const [txt, col] = mode === 'live' ? ['LIVE', '#e5484d'] : mode === 'replay' ? ['VAR 다시보기', '#f2b705'] : [ON_CG ? 'TV' : 'AD', '#5a6b85'];
   g.fillStyle = col; g.fillRect(0, 4, 256, 40); g.fillStyle = mode === 'replay' ? '#111' : '#fff'; g.font = '800 26px "Malgun Gothic", sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 25); tagTex.needsUpdate = true;
 }
@@ -1787,7 +1803,7 @@ function showTut(i) {
   document.getElementById('tutNext').textContent = i === TUT.length - 1 ? '시작하기' : '다음';
   tutEl.classList.add('open'); track('tutorial-' + (i + 1));
 }
-function endTut(skipped) { tutEl.classList.remove('open'); try { localStorage.setItem('lanematch.tut', '1'); } catch (e) {} track(skipped ? 'tutorial-skip' : 'tutorial-done');
+function endTut(skipped) { tutEl.classList.remove('open'); cgPlay(true); try { localStorage.setItem('lanematch.tut', '1'); } catch (e) {} track(skipped ? 'tutorial-skip' : 'tutorial-done');
   if (!skipped) showHint('공을 아래로 당겼다 놓아 첫 공을 던져 보세요', 6000); }
 document.getElementById('tutNext').onclick = () => { if (tutI < TUT.length - 1) showTut(tutI + 1); else endTut(false); };
 document.getElementById('tutSkip').onclick = () => endTut(true);
@@ -1814,6 +1830,7 @@ addEventListener('hashchange', () => {                  // 게임을 연 채로 
 });
 if (challenge) setTimeout(() => showHint(`친구 도전장! ${MODES[challenge.mode].name} 친구 기록 ${totalOf(challenge.rolls)}점을 넘어 보세요`, 7000), 7200);
 document.getElementById('loading').remove();
+cgReady.then(() => { try { cgSdk && cgSdk.game.loadingStop(); } catch (e) {} if (!tutEl.classList.contains('open')) cgPlay(true); });
 showHint(HINT, 7000);
 requestAnimationFrame(loop);
 </script>
