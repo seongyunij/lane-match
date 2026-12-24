@@ -234,6 +234,7 @@
     <h4>AI 실력</h4><div class="opts" data-more="ai"></div>
     <h4>그래픽 품질 (끊기면 낮추세요)</h4><div class="opts" data-more="gfx"></div>
     <h4>소리</h4><div class="opts" data-more="sound"></div>
+    <h4>언어 / Language</h4><div class="opts" id="langOpts"><button class="opt" data-lang="ko"><b>한국어</b></button><button class="opt" data-lang="en"><b>English</b></button></div>
     <button class="btn2" id="tutAgain">조작 방법 다시 보기</button>
     <div class="hint" id="gfxNote" style="margin-top:10px"></div>
     <h4>앱처럼 설치하기</h4>
@@ -248,6 +249,124 @@
 } }
 </script>
 <script type="module">
+// ---------- 언어: 한국어 / English. ?lang=en, 저장된 선택, 브라우저 언어 순으로 정함 ----------
+// 화면에 한글이 나타나면 아래 사전·규칙으로 영어로 바꿈 (HTML 글자, 버튼, 게임 속 간판·광고판·TV 글자까지)
+const LANG = (() => { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'ko') { try { localStorage.setItem('lanematch.lang', q); } catch (e) {} return q; }
+  try { const s = localStorage.getItem('lanematch.lang'); if (s === 'en' || s === 'ko') return s; } catch (e) {}
+  return /^ko/i.test(navigator.language || '') ? 'ko' : 'en'; })();
+const EN = {
+  '레인 매치': 'LANE MATCH', '레인 매치 시제품': 'LANE MATCH', '레인 준비 중…': 'Setting up the lane…', '합계': 'Total', '더보기': 'More', '경기·소리': 'Game·Sound', '닫기': 'Close',
+  '스타일': 'Style', '공': 'Ball', '오일': 'Oil', '손': 'Hand', '서는 곳': 'Stance', '· 화살표': '· Arrow', '화살표': 'Arrow', '조준 미세': 'Fine aim', '조준 왼쪽으로': 'Aim left', '조준 오른쪽으로': 'Aim right',
+  '공을 아래로 당겼다 놓으면 던져요': 'Pull the ball down and release to throw',
+  '공을 좌우로 끌면 서는 위치 · 레인을 좌우로 밀면 조준 · 공을 아래로 당겼다 놓으면 던지기': 'Drag the ball sideways to set your stance · slide the lane to aim · pull the ball down and release to throw',
+  '공이 꺾이는 길 미리보기': 'Ball path preview', '오일 끝': 'oil ends',
+  '투구 스타일': 'Throwing style', '공 재질': 'Ball', '레인 오일': 'Lane oil',
+  '직구': 'Straight', '훅': 'Hook', '덤리스': 'Thumbless', '투핸드': 'Two-handed', '거의 안 꺾임 · 스페어에 정확': 'Barely hooks · accurate for spares', '한 손 · 보통 회전': 'One hand · normal revs',
+  '엄지 없이 · 많은 회전': 'No thumb · high revs', '두 손 · 가장 큰 회전': 'Two hands · max revs',
+  '하우스볼': 'House Ball', '스페어 마스터': 'Spare Master', '우레탄 클래식': 'Urethane Classic', '리액티브 스톰': 'Reactive Storm', '하이브리드 블레이드': 'Hybrid Blade', '네온 레전드': 'Neon Legend',
+  '플라스틱 · 거의 직선': 'Plastic · almost straight', '직선·정확 · 스페어용': 'Straight & accurate · for spares', '부드럽게 꺾임': 'Smooth hook', '오일 끝에서 확 꺾임': 'Snaps at the end of the oil',
+  '강한 훅인데 정확': 'Strong hook, still accurate', '스톰과 같은 성능 · 꾸미기': 'Same as Storm · cosmetic',
+  '짧게 35ft': 'Short 35ft', '보통 40ft': 'Medium 40ft', '길게 45ft': 'Long 45ft', '일찍 꺾임': 'Hooks early', '볼링장 기본': 'House pattern', '늦게 꺾임': 'Hooks late',
+  '오른손': 'Right', '왼손': 'Left', '오른쪽으로 꺾임': 'Hooks right', '왼쪽으로 꺾임': 'Hooks left', '오른쪽': 'right', '왼쪽': 'left', '볼러': 'Bowler',
+  '빠른 3프레임': 'Quick 3 frames', '짧게 한 판': 'A short game', '정식 10프레임': 'Full 10 frames', '만점 300': 'Max 300',
+  '쉬움': 'Easy', '자주 빗나감': 'Misses often', '보통': 'Normal', '동호회 수준': 'League bowler', '프로': 'Pro', '거의 포켓': 'Hits the pocket',
+  '자동': 'Auto', '폰 성능에 맞춤': 'Fits your device', '높음': 'High', '그림자·선명': 'Shadows · sharp', '조금 가볍게': 'A bit lighter', '낮음': 'Low', '가장 가볍게': 'Lightest',
+  '켬': 'On', '끔': 'Off', '소리': 'Sound', '측정 중': 'measuring', '기본 소리': 'built-in', '화면 측정 중': 'measuring fps',
+  '오늘의 미션 (매일 자정 새로)': 'Daily missions (new at midnight)', '경기 방식 (바꾸면 새 게임)': 'Game mode (changing starts a new game)', 'AI 실력': 'AI skill',
+  '그래픽 품질 (끊기면 낮추세요)': 'Graphics (lower it if it stutters)', '커리어 대회 (동네 → 지역 → 전국)': 'Career (local → regional → national)',
+  '스폰서 (각 단계 챔피언전 우승 때 제안)': 'Sponsors (offered when you win each tier final)', '앱처럼 설치하기': 'Install like an app', '조작 방법 다시 보기': 'Show controls again',
+  '언어 / Language': 'Language', '한국어': '한국어',
+  '스트라이크 3개': '3 strikes', '스페어 2개': '2 spares', '더블 1번': '1 double', '핀 50개 쓰러뜨리기': 'Knock down 50 pins', '백업볼로 핀 8개 이상': '8+ pins with a backup ball',
+  '높은 점수 (3프레임 60 · 10프레임 150)': 'High score (60 in 3 frames · 150 in 10)', '옆 레인 AI보다 높은 점수로 끝내기': 'Finish above the AI next lane', '게임 2판 끝내기': 'Finish 2 games',
+  '친구에게 도전장 보내기': 'Send a friend a challenge', '오늘 미션 다 깸': 'all missions done today', '오늘의 미션 모두 완료! 보너스 +100 코인': 'All missions done! Bonus +100 coins',
+  '한 판 더': 'Play again', '다음 대회 도전': 'Next event', '도전장 링크': 'Challenge link', '복사했어요. 카톡이나 문자에 붙여 넣어 보내세요.': 'Copied. Paste it into a chat to send.',
+  '위 글을 길게 눌러 복사해 보내세요.': 'Press and hold the text above to copy it.', '3프레임 빠른 승부 끝': 'Quick game over', '아쉽게 실패': 'So close',
+  '스트라이크': 'STRIKE', '스페어': 'SPARE', '더블': 'DOUBLE', '터키': 'TURKEY', '거터': 'GUTTER', '스플릿': 'SPLIT',
+  '잠김': 'Locked', '다시 하기': 'Replay', '계약 중': 'signed', '내 공': 'My balls', '코인을 모아 새 공을 열어 보세요': 'Collect coins to unlock new balls', '게임과 미션으로 모아요': 'earn them from games and missions',
+  '동네 볼링장': 'Local alley', '지역 오픈': 'Regional Open', '전국 대회': 'Nationals', '동네 볼링장 리그': 'LOCAL ALLEY LEAGUE', '지역 오픈 챔피언십': 'REGIONAL OPEN CHAMPIONSHIP', '전국 볼링 챔피언십': 'NATIONAL BOWLING CHAMPIONSHIP',
+  '동네 신인전': 'Local Rookie Cup', '동네 클럽 리그': 'Local Club League', '동네 챔피언전': 'Local Championship', '지역 오픈 예선': 'Regional Open Qualifier', '지역 오픈 본선': 'Regional Open Main Draw',
+  '지역 챔피언십': 'Regional Championship', '전국 선발전': 'National Trials', '전국 본선': 'National Main Draw', '전국 챔피언십 결승': 'National Championship Final',
+  '볼링 새내기 민수': 'Rookie Minsu', '동호회 총무 지연': 'Club treasurer Jiyeon', '볼링장 터줏대감 박 사장': 'Alley veteran Mr. Park', '고교 에이스 하준': 'High-school ace Hajun',
+  '실업팀 출신 서윤': 'Ex-pro-team Seoyun', '지역 3연패 강 프로': 'Three-time champ Pro Kang', '상비군 도현': 'National squad Dohyun', '베테랑 프로 유나': 'Veteran pro Yuna', '디펜딩 챔피언 태오': 'Defending champ Taeo',
+  '전국 챔피언!': 'National Champion!', '이제 전국 챔피언입니다': "You're the national champion now", "'한 판 더'로 다시 도전": "tap 'Play again' to retry",
+  '골목분식': 'Alley Snacks', '떡볶이 한 접시 하고 가요': 'Grab a bite after the game', '번개 세탁소': 'Bolt Laundry', '볼링 셔츠도 깨끗하게': 'Fresh bowling shirts', '한빛 스포츠': 'Hanbit Sports',
+  '볼링공·신발 전문': 'Balls & shoes', '바다 커피 로스터스': 'Sea Coffee Roasters', '경기 전 한 잔': 'One cup before the game', '스타 에너지': 'Star Energy', '마지막 프레임까지 힘차게': 'Strong to the last frame',
+  '하이퍼 볼링': 'Hyper Bowling', '프로가 쓰는 장비': 'Gear the pros use', '내 스폰서 · 계약 중': 'MY SPONSOR · SIGNED', '내 레인 광고판에 걸려요': 'shown on your lane billboard',
+  '스폰서 제안이 왔어요! 더보기 → 스폰서에서 골라 보세요': 'Sponsor offer! Pick one in More → Sponsors',
+  '커리어 3번 대회(동네 챔피언전)에서 우승하면 첫 스폰서 제안이 와요': 'Win career event 3 (Local Championship) to get your first sponsor offer',
+  '여기에 광고하세요': 'Your ad here', '광고판 문의 · DM': 'Billboard ads · DM us', '광고 문의 · DM': 'Ads · DM us', '친구에게 도전장을 보내 보세요': 'Challenge a friend',
+  'TV 광고 자리': 'TV ad slot', '경기 중 계속 보이는 화면': 'Seen all game long', '옆 레인에서 친구와 대결': 'Play a friend in the next lane', '제휴 볼링장': 'Partner alley', '우리 볼링장을 소개하세요': 'Feature your bowling alley',
+  '레인 매치 공식 광고판 · 광고 문의 환영': 'LANE MATCH OFFICIAL BILLBOARD · ADS WELCOME', 'VAR 다시보기': 'VAR REPLAY', '옆 레인': 'Next lane', '실시간 상대': 'live rival', 'AI 상대': 'AI rival', '상대': 'Rival',
+  '서는 곳 정하기': 'Set your stance', '공을 손가락으로 잡고 좌우로 끌면 서는 위치가 바뀌어요.': 'Hold the ball and drag it left or right to move where you stand.',
+  '조준하기': 'Aim', '레인(나무 바닥)을 좌우로 밀면 노란 점선 방향이 바뀌어요. 점선이 공이 가는 길이에요.': 'Slide the lane (the wooden floor) left or right to turn the yellow dotted line. That line is where the ball goes.',
+  '던지기': 'Throw', '공을 아래로 당겼다가 놓으면 던져요. 많이 당길수록 세게 나가요.': 'Pull the ball down and let go to throw. Pull further for more power.',
+  '회전(훅)은 왼쪽 아래 동그라미로 맞춰요.': 'Set the spin (hook) with the circle at the bottom left.', '다음': 'Next', '시작하기': "Let's bowl", '건너뛰기': 'Skip',
+  '공을 아래로 당겼다 놓아 첫 공을 던져 보세요': 'Pull the ball down and release for your first throw',
+  '아이폰: Safari 아래 공유 버튼 → \'홈 화면에 추가\'': "iPhone: Safari share button → 'Add to Home Screen'", '개인정보 안내': 'Privacy', '광고 안내': 'Advertise',
+  '안드로이드: Chrome 오른쪽 위 ⋮ → \'홈 화면에 추가\' (또는 \'앱 설치\')': "Android: Chrome ⋮ menu → 'Add to Home screen' (or 'Install app')", '기록(레벨·코인·공)은 이 폰 안에만 저장돼요 ·': 'Progress (level, coins, balls) is saved on this device only ·',
+  '민수': 'Minsu', '소피아': 'Sofia', '데이브': 'Dave', '준호': 'Junho', '지은': 'Jieun', '하루': 'Haru',
+};
+const T_RULES = [
+  [/^도전 성공! 친구 기록 (\d+)점을 넘었어요$/, m => `Challenge won! You beat your friend's ${m[1]}`], [/^친구 기록 (\d+)점과 동점$/, m => `Tied your friend's ${m[1]}`], [/^친구 기록 (\d+)점$/, m => `friend's score ${m[1]}`],
+  [/^(.+)으로 새 게임을 시작해요$/, m => `New game: ${tr(m[1])}`],
+  [/^(.+) 끝 \(만점 (\d+)\)$/, m => `${tr(m[1])} over (max ${m[2]})`],
+  [/^옆 레인 (.+) 지금 (\d+)점$/, m => `Next lane ${tr(m[1])}: ${m[2]}`],
+  [/^상대 (.+) \((\d+)~(\d+)점\)$/, m => `vs ${tr(m[1])} (${m[2]}–${m[3]})`],
+  [/^(.+)! 상대 (.+) (\d+)점을 넘으면 우승 \(상금 (\d+)코인\)$/, m => `${tr(m[1])}! Beat ${tr(m[2])}'s ${m[3]} to win (prize ${m[4]} coins)`],
+  [/^(.+) 스폰서$/, m => `${tr(m[1])} sponsor`],
+  [/^(.+)을\(를\) 살 수 있어요$/, m => `Now available: ${m[1].split(', ').map(tr).join(', ')}`],
+  [/^(.+)을\(를\) 얻었어요!$/, m => `Got ${tr(m[1])}!`],
+  [/^(-?[\d.]+)판$/, m => `board ${m[1]}`],
+  [/^(\d+)코인으로 열기$/, m => `Unlock: ${m[1]} coins`], [/^레벨 (\d+)부터$/, m => `From Lv.${m[1]}`],
+  [/^(\d+)코인$/, m => `${m[1]} coins`], [/^공 (\d+)\/(\d+)개$/, m => `balls ${m[1]}/${m[2]}`], [/^최고 (\d+)점$/, m => `best ${m[1]}`], [/^스트라이크 (\d+)개$/, m => `${m[1]} strikes`],
+  [/^지금 그래픽: (.+?)( \(자동으로 맞춤\))?$/, m => `Graphics: ${tr(m[1])}${m[2] ? ' (auto)' : ''}`], [/^화면 (\d+)프레임\/초$/, m => `${m[1]} fps`],
+  [/^소리: (.+)$/, m => `sound: ${tr(m[1])}`], [/^녹음 소리 (\d+)종$/, m => `${m[1]} recorded`],
+  [/^세기 (\d+)%$/, m => `Power ${m[1]}%`], [/^훅 (\d+)%$/, m => `Hook ${m[1]}%`], [/^백업 (\d+)%$/, m => `Backup ${m[1]}%`],
+  [/^\+(\d+) 코인( \(스폰서 (.+) \+(\d+)\))?$/, m => `+${m[1]} coins${m[2] ? ` (sponsor ${tr(m[3])} +${m[4]})` : ''}`], [/^\+(\d+) XP 보너스$/, m => `+${m[1]} XP bonus`], [/^지금 Lv\.(\d+)$/, m => `now Lv.${m[1]}`],
+  [/^(.+) 우승!$/, m => `${tr(m[1])} won!`], [/^(.+) (\d+)점을 넘었어요$/, m => `You beat ${tr(m[1])}'s ${m[2]}`], [/^상금 (\d+)코인( \(다시 하기\))?$/, m => `prize ${m[1]} coins${m[2] ? ' (replay)' : ''}`],
+  [/^(.+) 아쉽게 패배$/, m => `${tr(m[1])}: lost`], [/^(.+) (\d+)점에 못 미쳤어요$/, m => `Short of ${tr(m[1])}'s ${m[2]}`], [/^다음 대회: (.+)$/, m => `Next: ${tr(m[1])}`],
+  [/^상금 (\d+)$/, m => `Prize ${m[1]}`], [/^(\d+)\. (.+)$/, m => `${m[1]}. ${tr(m[2])}`],
+  [/^친구 도전장! (.+) 친구 기록 (\d+)점을 넘어 보세요$/, m => `Friend challenge! ${tr(m[1])}: beat ${m[2]}`],
+  [/^레벨 업! Lv\.(\d+)$/, m => `Level up! Lv.${m[1]}`], [/^레벨 (\d+)이 되면 열 수 있어요 \(지금 Lv\.(\d+)\)$/, m => `Unlocks at Lv.${m[1]} (now Lv.${m[2]})`],
+  [/^레인 매치 (.+)에서 내 기록 (\d+)점! 이겨 볼래\? (\S+)$/, m => `I scored ${m[2]} in LANE MATCH (${tr(m[1])}). Can you beat it? ${m[3]}`],
+  [/^레인 오일이 (\d+)% 닳았어요$/, m => `Lane oil ${m[1]}% worn`], [/^같은 길이면 공이 더 일찍 꺾여요$/, () => 'the same line will hook earlier'],
+  [/^매 판 끝날 때 \+(\d+)코인$/, m => `+${m[1]} coins per game`], [/^스트라이크마다 \+(\d+)코인$/, m => `+${m[1]} coins per strike`],
+  [/^미션 완료! (.+)$/, m => `Mission done! ${tr(m[1])}`], [/^(.+)와 스폰서 계약!$/, m => `Signed with ${tr(m[1])}!`],
+  [/^한 번 더 누르면 (\d+)코인으로 구매$/, m => `Tap again to buy for ${m[1]} coins`], [/^코인이 (\d+) 모자라요$/, m => `Need ${m[1]} more coins`],
+  [/^vs (.+) (\d+)$/, m => `vs ${tr(m[1])} ${m[2]}`], [/^목표 (\d+)$/, m => `Goal ${m[1]}`],
+  [/^(\d+)연속 스트라이크$/, m => `${m[1]} IN A ROW`], [/^([\d-]+) 스플릿$/, m => `${m[1]} split`],
+  [/^(\d+) mph · (.+) · 화살표 (.+)$/, m => `${m[1]} mph · ${tr(m[2])} · arrow ${tr(m[3])}`],
+  [/^훅 (\S+) 정확 (\S+)$/, m => `Hook ${m[1]} Acc ${m[2]}`], [/^AI (.+)$/, m => `AI ${tr(m[1])}`],
+  [/^(.+) \((\d+)\/(\d+)\)$/, m => `${tr(m[1])} (${m[2]}/${m[3]})`], [/^내 공 · (\d+)코인$/, m => `My balls · ${m[1]} coins`],
+  [/^레인 매치 · (.+)$/, m => `LANE MATCH · ${tr(m[1])}`],
+];
+const HANGUL = /[가-힣]/;
+function tr(s) {
+  if (LANG !== 'en' || typeof s !== 'string' || !HANGUL.test(s)) return s;
+  const core = s.trim(); if (!core) return s;
+  const lead = s.slice(0, s.indexOf(core)), tail = s.slice(s.indexOf(core) + core.length);
+  let out = EN[core];
+  if (out === undefined && core.includes('\n')) out = core.split('\n').map(tr).join('\n');
+  // ' · '로 이어진 문장은 그 기호를 품은 규칙만 먼저 보고, 아니면 조각마다 번역
+  const multi = core.includes(' · ');
+  if (out === undefined) for (const [re, fn] of T_RULES) { if (multi && !re.source.includes('·')) continue; const m = re.exec(core); if (m) { out = fn(m); break; } }
+  if (out === undefined && multi) out = core.split(' · ').map(tr).join(' · ');
+  return out === undefined ? s : lead + out + tail;
+}
+if (LANG === 'en') {
+  document.documentElement.lang = 'en'; document.title = 'LANE MATCH · 3D Bowling';
+  const fixNode = n => { if (n.nodeType === 3) { if (HANGUL.test(n.nodeValue)) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } }
+    else if (n.nodeType === 1) { for (const a of ['aria-label', 'title', 'placeholder']) { const v = n.getAttribute && n.getAttribute(a); if (v && HANGUL.test(v)) n.setAttribute(a, tr(v)); }
+      if (n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') n.childNodes.forEach(fixNode); } };
+  fixNode(document.body);
+  new MutationObserver(ms => ms.forEach(m => { if (m.type === 'characterData') fixNode(m.target); else if (m.type === 'attributes') fixNode(m.target); else m.addedNodes.forEach(fixNode); }))
+    .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'title', 'placeholder'] });
+  const ft = CanvasRenderingContext2D.prototype.fillText;                      // 게임 속 간판·광고판·TV 글자
+  CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { return ft.call(this, typeof t === 'string' ? tr(t) : t, ...a); };
+  const st = document.createElement('style'); st.textContent = `.car.clear b::after { content: ' · won'; } .mis.done b::after { content: ' · done'; }`; document.head.appendChild(st);
+}
+
+
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 
@@ -953,6 +1072,10 @@ function drawPreview() {
     <circle cx="${sx(ballX).toFixed(1)}" cy="${bot}" r="3.4" fill="#c92a2a"/>
     <line x1="0" x2="60" y1="${bot + 4}" y2="${bot + 4}" stroke="#1b1b1b" stroke-width="1"/>`;
   const hand = HANDS[setting.hand].sign < 0 ? '왼쪽' : '오른쪽';
+  if (LANG === 'en') { const h = HANDS[setting.hand].sign < 0 ? 'left' : 'right', o = h === 'left' ? 'right' : 'left';
+    document.getElementById('popNote').innerHTML = p.gutter ? `From here it goes in the <b>gutter</b>. Move your stance to the ${o}.`
+      : `With this aim and ${spinPct >= 0 ? 'hook' : 'backup'} ${Math.round(Math.abs(spinPct))}%, it breaks <b>about ${Math.round(p.boards)} boards ${spinPct >= 0 ? h : o}</b>.<br>It skids on the blue (oil) and hooks where the oil ends. Throw the same line again and again and the oil wears, so it hooks earlier.`;
+    return; }
   document.getElementById('popNote').innerHTML = p.gutter
     ? `이 위치에선 <b>거터</b>로 빠져요. 서는 위치를 ${hand === '왼쪽' ? '오른쪽' : '왼쪽'}으로 옮겨 보세요.`
     : `지금 조준·${spinPct >= 0 ? '훅' : '백업'} ${Math.round(Math.abs(spinPct))}%로 던지면 <b>${spinPct >= 0 ? hand : (hand === '왼쪽' ? '오른쪽' : '왼쪽')}으로 약 ${Math.round(p.boards)}판</b> 꺾여요.<br>파란 칸(오일)에선 미끄러지고, 끝나는 곳부터 꺾입니다. 같은 길로 계속 던지면 오일이 닳아 더 일찍 꺾여요.`;
@@ -1148,7 +1271,7 @@ document.getElementById('again').onclick = () => newGame(false);
 function challengeCode() { return 'vs-' + (setting.mode === 'ten' ? 't' : 'q') + rolls.map(v => v === 10 ? 'x' : String(v)).join(''); }
 document.getElementById('challengeBtn').onclick = () => {
   const url = `${ARTIFACT_URL}#${challengeCode()}`, total = scores()[FRAMES - 1] ?? 0;
-  const text = `레인 매치 ${MODES[setting.mode].name}에서 내 기록 ${total}점! 이겨 볼래? ${url}`;
+  const text = tr(`레인 매치 ${MODES[setting.mode].name}에서 내 기록 ${total}점! 이겨 볼래? ${url}`);
   const box = document.getElementById('challengeLink'), note = document.getElementById('challengeNote');
   if (!box.dataset.sent) { box.dataset.sent = '1'; missionEvent('challenge'); track('challenge-link', false); }
   box.value = text; box.hidden = false; note.hidden = false;
@@ -1305,7 +1428,7 @@ function drawBoard(cfg) {
   g.strokeStyle = cfg.accent; g.lineWidth = 6; g.strokeRect(6, 6, 1012, 244);
   g.fillStyle = cfg.accent; g.beginPath(); g.arc(128, 112, 66, 0, 7); g.fill();
   g.fillStyle = '#0b0f18'; g.font = '900 60px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(cfg.title.slice(0, 2), 128, 114);
+  g.fillText(tr(cfg.title).slice(0, 2), 128, 114);
   g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = '800 74px "Malgun Gothic", sans-serif'; g.fillText(cfg.title, 226, 92, 640);
   g.globalAlpha = 0.85; g.font = '600 38px "Malgun Gothic", sans-serif'; g.fillText(cfg.sub, 228, 160, 640); g.globalAlpha = 1;
   g.fillStyle = cfg.accent; g.fillRect(880, 34, 112, 40); g.fillStyle = '#0b0f18'; g.font = '800 24px sans-serif'; g.textAlign = 'center'; g.fillText('SPONSOR', 936, 55);
@@ -1668,12 +1791,15 @@ function endTut(skipped) { tutEl.classList.remove('open'); try { localStorage.se
   if (!skipped) showHint('공을 아래로 당겼다 놓아 첫 공을 던져 보세요', 6000); }
 document.getElementById('tutNext').onclick = () => { if (tutI < TUT.length - 1) showTut(tutI + 1); else endTut(false); };
 document.getElementById('tutSkip').onclick = () => endTut(true);
+document.querySelectorAll('#langOpts .opt').forEach(b => { b.classList.toggle('on', b.dataset.lang === LANG);
+  b.onclick = () => { if (b.dataset.lang === LANG) return; try { localStorage.setItem('lanematch.lang', b.dataset.lang); } catch (e) {}
+    const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); }; });
 document.getElementById('tutAgain').onclick = () => { moreEl.classList.remove('open'); showTut(0); };
 let tutSeen = false; try { tutSeen = localStorage.getItem('lanematch.tut') === '1'; } catch (e) {}
 if (!tutSeen) setTimeout(() => showTut(0), 900);
 
 // 시험용: 콘솔에서 window.__lane.throw(8.2, 0.01, 1) 처럼 던져 볼 수 있음
-window.__lane = { sfx, signSponsor, get career() { return career; }, startCareer, get ac() { return ac; }, get meter() { return meter; }, get soundOn() { return soundOn; }, crash: p => crash(p), throw: throwBall, get state() { return state; }, get rolls() { return rolls.slice(); }, setting,
+window.__lane = { tr, sfx, signSponsor, get career() { return career; }, startCareer, get ac() { return ac; }, get meter() { return meter; }, get soundOn() { return soundOn; }, crash: p => crash(p), throw: throwBall, get state() { return state; }, get rolls() { return rolls.slice(); }, setting,
   set x(v) { ballX = v; resetBall(); updateAim(); }, set aim(v) { aimAngle = v; updateAim(); }, set spin(v) { spinPct = v; readouts(); },
   pinsLeft: () => pins.length, prof, addCoins: n => addCoins(n), aimDbg: () => [aimLine.visible, aimMark.position.toArray()],
   ball: () => ({ x: ballBody.position.x, y: ballBody.position.y, z: ballBody.position.z }),
