@@ -125,6 +125,24 @@
   .msg small { display: block; font-size: 17px; font-weight: 700; color: var(--accent); margin-top: 6px; letter-spacing: 0; }
   .sheet { position: fixed; inset: 0; background: #000a; display: none; align-items: flex-end; justify-content: center; }
   .sheet.open { display: flex; }
+  .tut .box { text-align: center; }
+  .tut h3 { margin: 4px 0 2px; font-size: 19px; } .tut .step { font-size: 12px; color: var(--muted); }
+  .tut p { margin: 6px auto 10px; max-width: 360px; font-size: 15px; line-height: 1.5; }
+  .tut .pic { position: relative; width: 220px; height: 150px; margin: 8px auto; }
+  .tut .lane { position: absolute; left: 50%; bottom: 0; width: 120px; height: 150px; transform: translateX(-50%); background: linear-gradient(#e3b979, #c48d4a);
+    clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); }
+  .tut .tball { position: absolute; left: 50%; bottom: 14px; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff6b6b, #a01818); }
+  .tut .pins { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); color: #fff; font-size: 10px; letter-spacing: 1px; }
+  .tut .finger { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; background: #ffffff55; }
+  .tut .s1 .tball { animation: tSide 1.6s ease-in-out infinite; } .tut .s1 .finger { bottom: 20px; left: 50%; margin-left: -11px; animation: tSide 1.6s ease-in-out infinite; }
+  .tut .s2 .finger { top: 60px; left: 50%; margin-left: -11px; animation: tSide 1.6s ease-in-out infinite; }
+  .tut .s2 .aim { position: absolute; left: 50%; bottom: 48px; width: 3px; height: 90px; margin-left: -1px; background: repeating-linear-gradient(#f2b705 0 6px, transparent 6px 12px); transform-origin: bottom; animation: tAim 1.6s ease-in-out infinite; }
+  .tut .s3 .tball { animation: tPull 1.8s ease-in-out infinite; } .tut .s3 .finger { bottom: 20px; left: 50%; margin-left: -11px; animation: tPull 1.8s ease-in-out infinite; }
+  @keyframes tSide { 0%, 100% { transform: translateX(-34px); } 50% { transform: translateX(34px); } }
+  @keyframes tAim { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+  @keyframes tPull { 0% { transform: translateY(0); } 45% { transform: translateY(26px); } 55% { transform: translateY(26px); } 75% { transform: translateY(-100px); opacity: 1; } 76%, 100% { transform: translateY(0); opacity: 0; } }
+  .tut .dots { margin: 6px 0 10px; } .tut .dots i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3a4a66; margin: 0 3px; } .tut .dots i.on { background: var(--accent); }
+  .tut .skip { background: none; border: 0; color: var(--muted); font-size: 14px; margin-top: 8px; padding: 8px; }
   .sheet .box { background: #101a2c; width: 100%; max-width: 520px; border-radius: 12px 12px 0 0; padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
     max-height: 82vh; overflow: auto; border-top: 3px solid var(--accent); }
   .sheet h3 { margin: 4px 0 10px; font-size: 18px; }
@@ -183,6 +201,16 @@
   </div>
 </div>
 
+<div class="sheet tut" id="tut">
+  <div class="box">
+    <div class="step" id="tutStep">1 / 3</div>
+    <div class="pic s1" id="tutPic"><div class="lane"></div><div class="pins">● ● ● ●</div><div class="aim"></div><div class="tball"></div><div class="finger"></div></div>
+    <h3 id="tutTitle"></h3><p id="tutText"></p>
+    <div class="dots" id="tutDots"><i></i><i></i><i></i></div>
+    <button class="btn" id="tutNext">다음</button><br><button class="skip" id="tutSkip">건너뛰기</button>
+  </div>
+</div>
+
 <div class="sheet over" id="over">
   <div class="box">
     <h3 id="overTitle">3프레임 빠른 승부 끝</h3>
@@ -206,6 +234,7 @@
     <h4>AI 실력</h4><div class="opts" data-more="ai"></div>
     <h4>그래픽 품질 (끊기면 낮추세요)</h4><div class="opts" data-more="gfx"></div>
     <h4>소리</h4><div class="opts" data-more="sound"></div>
+    <button class="btn2" id="tutAgain">조작 방법 다시 보기</button>
     <div class="hint" id="gfxNote" style="margin-top:10px"></div>
     <h4>앱처럼 설치하기</h4>
     <div class="hint">아이폰: Safari 아래 공유 버튼 → '홈 화면에 추가'<br>안드로이드: Chrome 오른쪽 위 ⋮ → '홈 화면에 추가' (또는 '앱 설치')<br>기록(레벨·코인·공)은 이 폰 안에만 저장돼요 · <a href="https://seongyunij.github.io/lane-match/privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">개인정보 안내</a> · <a href="https://seongyunij.github.io/lane-match/ads.html" target="_blank" rel="noopener" style="color:var(--accent)">광고 안내</a></div>
@@ -268,16 +297,31 @@ for (const [k, table, def] of [['style', STYLES, 'hook'], ['ball', BALLS, 'react
   ['mode', MODES, 'quick'], ['ai', AI_LEVELS, 'normal'], ['gfx', GFX, 'auto']]) if (!table[setting[k]]) setting[k] = def;
 // 친구 도전장: 링크 끝 #vs-q72x9… (q=3프레임, t=10프레임, 숫자=쓰러뜨린 핀, x=10)
 // GitHub 웹 주소로 열었으면 그 주소로, Claude 안에서 열었으면 Claude 링크로 도전장을 만듦
-const ARTIFACT_URL = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://claude.ai/artifact/5VPiUhYZ48WkngUkBB82yG';
+// Claude 안에서 열었으면 Claude 링크, 그 밖(GitHub·itch.io 등)은 모두 공개 주소로
+const PUBLIC_URL = 'https://seongyunij.github.io/lane-match/';
+const ARTIFACT_URL = /claude/i.test(location.hostname) ? 'https://claude.ai/artifact/5VPiUhYZ48WkngUkBB82yG' : PUBLIC_URL;
 let challenge = null;
 function parseChallenge() {
   const m = /^#vs-([qt])([0-9x]{1,21})$/.exec(location.hash || '');
   if (!m) return false; const r = [...m[2]].map(ch => ch === 'x' ? 10 : +ch);
-  challenge = { mode: m[1] === 't' ? 'ten' : 'quick', rolls: r }; setting.mode = challenge.mode; return true;
+  challenge = { mode: m[1] === 't' ? 'ten' : 'quick', rolls: r }; setting.mode = challenge.mode; setTimeout(() => track('challenge-open'), 0); return true;
 }
 parseChallenge();
 let FRAMES = MODES[setting.mode].frames;
 const ballPow = id => BALLS[id].grip * (BALLS[id].rev || 1);
+
+// ---------- 방문 통계 (GoatCounter: 쿠키·개인정보 없이 숫자만). 코드가 비어 있으면 아무것도 안 함 ----------
+const GC_CODE = '';                                        // 예: 'lanematch' → https://lanematch.goatcounter.com
+const statsOn = !!GC_CODE && /github\.io$/.test(location.hostname);
+const trackQ = [], tracked = new Set();
+if (statsOn) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${GC_CODE}.goatcounter.com/count`;
+  sc.onload = () => { while (trackQ.length) track(trackQ.shift()); }; document.head.appendChild(sc); }
+function track(name, once = true) {                        // 같은 일은 한 번 접속에 한 번만 셈
+  if (!statsOn) return; if (once && tracked.has(name)) return;
+  const gc = window.goatcounter;
+  if (!gc || !gc.count) { if (!trackQ.includes(name)) trackQ.push(name); return; }
+  tracked.add(name); try { gc.count({ path: 'event/' + name, title: name, event: true }); } catch (e) {}
+}
 
 // ---------- 성장: 레벨·경험치·코인·가진 공 (이 폰에 저장) ----------
 const PROFILE_KEY = 'lanematch.profile';
@@ -651,6 +695,7 @@ function throwBall(speed, angle, hookMult, exact = false) {
     hookMult *= 1 + gauss() * 0.08 * k;
   }
   wearTrack = [];
+  track('first-throw'); if (rolls.length >= 3) track('third-ball');
   throwInfo = { speed, angle, hookMult };
   onPlayerThrow(throwInfo);
   ballBody.velocity.set(Math.sin(angle) * speed, 0, -Math.cos(angle) * speed);
@@ -1086,6 +1131,7 @@ function gameOver() {
   if (careerWon && SPONSOR_AT.includes(prof.career) && career.i + 1 === prof.career) careerLine += '스폰서 제안이 왔어요! 더보기 → 스폰서에서 골라 보세요\n';
   addCoins(coins); prof.stats.games++; prof.stats.best = Math.max(prof.stats.best, total); addXp(bonusXp);
   missionEvent('game', { total, ten: FRAMES > 3, beatAi: total > totalOf(B.rolls) });
+  track('game-end'); if (prof.stats.games >= 3) track('game-3plus'); if (careerWon) track('career-win-' + (career.i + 1));
   note = careerLine + `+${coins} 코인${sponCoins ? ` (스폰서 ${spon.name} +${sponCoins})` : ''} · +${bonusXp} XP 보너스 · 지금 Lv.${prof.level} · ${prof.coins}코인\n` + note;
   const ov = document.getElementById('overNote'); ov.style.whiteSpace = 'pre-line'; ov.textContent = note;
   document.getElementById('challengeLink').hidden = true; delete document.getElementById('challengeLink').dataset.sent; document.getElementById('challengeNote').hidden = true;
@@ -1104,7 +1150,7 @@ document.getElementById('challengeBtn').onclick = () => {
   const url = `${ARTIFACT_URL}#${challengeCode()}`, total = scores()[FRAMES - 1] ?? 0;
   const text = `레인 매치 ${MODES[setting.mode].name}에서 내 기록 ${total}점! 이겨 볼래? ${url}`;
   const box = document.getElementById('challengeLink'), note = document.getElementById('challengeNote');
-  if (!box.dataset.sent) { box.dataset.sent = '1'; missionEvent('challenge'); }
+  if (!box.dataset.sent) { box.dataset.sent = '1'; missionEvent('challenge'); track('challenge-link', false); }
   box.value = text; box.hidden = false; note.hidden = false;
   const done = ok => { note.textContent = ok ? '복사했어요. 카톡이나 문자에 붙여 넣어 보내세요.' : '위 글을 길게 눌러 복사해 보내세요.'; };
   try { navigator.clipboard.writeText(text).then(() => done(true), () => { box.select(); done(false); }); } catch (e) { box.select(); done(false); }
@@ -1600,6 +1646,31 @@ function tickExtras(dt) {
   AI_LANES.forEach(ln => tickLane(ln, dt)); renderTVs(dt);
 }
 drawTVAds();
+
+// ---------- 처음 온 사람용 3단계 조작 안내 ----------
+const TUT = [
+  { cls: 's1', title: '서는 곳 정하기', text: '공을 손가락으로 잡고 좌우로 끌면 서는 위치가 바뀌어요.' },
+  { cls: 's2', title: '조준하기', text: '레인(나무 바닥)을 좌우로 밀면 노란 점선 방향이 바뀌어요. 점선이 공이 가는 길이에요.' },
+  { cls: 's3', title: '던지기', text: '공을 아래로 당겼다가 놓으면 던져요. 많이 당길수록 세게 나가요.\n회전(훅)은 왼쪽 아래 동그라미로 맞춰요.' }];
+let tutI = 0;
+const tutEl = document.getElementById('tut');
+function showTut(i) {
+  tutI = i; const t = TUT[i];
+  document.getElementById('tutPic').className = 'pic ' + t.cls;
+  document.getElementById('tutTitle').textContent = t.title;
+  const p = document.getElementById('tutText'); p.style.whiteSpace = 'pre-line'; p.textContent = t.text;
+  document.getElementById('tutStep').textContent = `${i + 1} / ${TUT.length}`;
+  document.querySelectorAll('#tutDots i').forEach((d, k) => d.classList.toggle('on', k === i));
+  document.getElementById('tutNext').textContent = i === TUT.length - 1 ? '시작하기' : '다음';
+  tutEl.classList.add('open'); track('tutorial-' + (i + 1));
+}
+function endTut(skipped) { tutEl.classList.remove('open'); try { localStorage.setItem('lanematch.tut', '1'); } catch (e) {} track(skipped ? 'tutorial-skip' : 'tutorial-done');
+  if (!skipped) showHint('공을 아래로 당겼다 놓아 첫 공을 던져 보세요', 6000); }
+document.getElementById('tutNext').onclick = () => { if (tutI < TUT.length - 1) showTut(tutI + 1); else endTut(false); };
+document.getElementById('tutSkip').onclick = () => endTut(true);
+document.getElementById('tutAgain').onclick = () => { moreEl.classList.remove('open'); showTut(0); };
+let tutSeen = false; try { tutSeen = localStorage.getItem('lanematch.tut') === '1'; } catch (e) {}
+if (!tutSeen) setTimeout(() => showTut(0), 900);
 
 // 시험용: 콘솔에서 window.__lane.throw(8.2, 0.01, 1) 처럼 던져 볼 수 있음
 window.__lane = { sfx, signSponsor, get career() { return career; }, startCareer, get ac() { return ac; }, get meter() { return meter; }, get soundOn() { return soundOn; }, crash: p => crash(p), throw: throwBall, get state() { return state; }, get rolls() { return rolls.slice(); }, setting,
